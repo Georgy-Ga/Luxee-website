@@ -63,15 +63,25 @@ export const useGlobalAIButton = () => {
     loadUserAiData,
   ]);
 
-  // Кнопка заблокирована только если идёт операция (состояние off/mixed —
-  // НЕ повод блокировать: клик всегда ведёт к осмысленному действию).
-  const isButtonDisabled = isLoading || processingBulk || processingAccounts.size > 0;
+  // Кнопка заблокирована если идёт операция, либо если ИИ выключен и админ не
+  // дал разрешения на включение ни на одном аккаунте (оператор не может
+  // самостоятельно включить ИИ после самовыключения).
+  const canEnableAny = useMemo(() => {
+    let can = false;
+    userAccounts.forEach((acc) => {
+      if (acc.aiEnabledByAdmin) can = true;
+    });
+    return can;
+  }, [userAccounts]);
+
+  const isButtonDisabled = isLoading || processingBulk || processingAccounts.size > 0 || (status === 'off' && !canEnableAny);
 
   return {
     status,
     isEnabled: status === 'on',
     isLoading,
     isButtonDisabled,
+    canEnableAny,
     handleToggle,
   };
 };

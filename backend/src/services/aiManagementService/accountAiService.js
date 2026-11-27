@@ -171,6 +171,9 @@ export const toggleAccountAi = async (userId, accountId) => {
 		}
 
 		account.aiEnabled = newStatus;
+		if (newStatus === false) {
+			account.aiEnabledByAdmin = false;
+		}
 		await account.save();
 
 		console.log(
@@ -299,6 +302,7 @@ export const toggleAllMyAccountsAi = async (userId) => {
 					// ВСЕ включены → выключаем все
 					shouldChange = true;
 					newStatus = false;
+					account.aiEnabledByAdmin = false;
 				} else {
 					// Не все включены → включаем только те что выключены
 					if (!account.aiEnabled && account.aiEnabledByAdmin) {

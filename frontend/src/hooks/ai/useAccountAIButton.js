@@ -90,7 +90,7 @@ export const useAccountAIButton = (accountId) => {
   ]);
 
   // Кнопка заблокирована если обрабатывается или идёт массовая операция или выключена
-  const isButtonDisabled = isLoading || !isEnabled || processingAccounts.has(accountId) || processingBulk;
+  const isButtonDisabled = isLoading || !isEnabled || !aiEnabledByAdmin || processingAccounts.has(accountId) || processingBulk;
 
   return {
     isEnabled,

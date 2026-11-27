@@ -5,7 +5,7 @@ import { useAccountAIButton } from '../../hooks/ai/useAccountAIButton';
  * Пользователь может ТОЛЬКО выключить AI, но не может включить
  */
 const AccountAIButton = ({ accountId, onError }) => {
-  const { isEnabled, isLoading, isButtonDisabled, handleToggle } = useAccountAIButton(accountId);
+  const { isEnabled, isLoading, isButtonDisabled, handleToggle, aiEnabledByAdmin } = useAccountAIButton(accountId);
 
   const handleClick = async (e) => {
     e.stopPropagation();
@@ -31,7 +31,9 @@ const AccountAIButton = ({ accountId, onError }) => {
       title={
         isEnabled 
           ? 'AI включен. Нажмите чтобы выключить' 
-          : 'AI выключен. Включить может только админ'
+          : aiEnabledByAdmin 
+            ? 'AI выключен. Нажмите чтобы включить' 
+            : 'AI выключен. Включить может только админ'
       }
     >
       {isLoading ? '⏳' : 'AI'}

@@ -9,6 +9,7 @@ const GlobalAIButton = ({ onSuccess, onError }) => {
     status, 
     isLoading, 
     isButtonDisabled, 
+    canEnableAny,
     handleToggle 
   } = useGlobalAIButton();
 
@@ -22,11 +23,13 @@ const GlobalAIButton = ({ onSuccess, onError }) => {
       };
     }
     
-    // status === 'off' - заблокирован
+    // status === 'off' - заблокирован или не доступен для включения
     return {
       className: 'bg-gray-400 text-white cursor-not-allowed opacity-60',
       text: 'AI',
-      title: 'AI выключен. Включить может только админ',
+      title: canEnableAny
+        ? 'AI выключен. Нажмите чтобы включить'
+        : 'AI выключен. Включить может только админ',
     };
   };
 
