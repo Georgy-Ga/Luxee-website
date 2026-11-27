@@ -300,8 +300,8 @@ class SpambotService:
             self.statuses[distribution_id] = DistributionStatus(
                 status="error",
                 error_message=str(e),
-                sent_messages_count=0,
-                skipped_clients=0
+                sent_messages_count=distribution.sent_messages_count,
+                skipped_clients=distribution.skipped_clients
             )
         
         finally:
