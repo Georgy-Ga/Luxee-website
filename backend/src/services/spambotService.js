@@ -433,6 +433,7 @@ class SpambotService {
 				id: distribution._id,
 				distributionId: distribution.distributionId,
 				status: statusData.status,
+				sub_status: statusData.sub_status,
 				sentMessagesCount: statusData.sent_messages_count,
 				skippedClientsCount: statusData.skipped_clients,
 				currentClient: statusData.current_client,
@@ -449,6 +450,7 @@ class SpambotService {
 				id: distribution._id,
 				distributionId: distribution.distributionId,
 				status: distribution.status,
+				sub_status: distribution.subStatus,
 				sentMessagesCount: distribution.sentMessagesCount,
 				skippedClientsCount: distribution.skippedClientsCount,
 				errorMessage: 'Failed to fetch latest status from Python Service',
@@ -482,8 +484,26 @@ class SpambotService {
 			throw new Error('Distribution not found or access denied');
 		}
 
-		// Если уже остановлена
+		// Если уже остановлена — всё равно шлём WebSocket событие,
+		// чтобы фронтенд обновил UI (сбросил subStatus и убрал кнопку «Остановить»)
 		if (['completed', 'error', 'stopped'].includes(distribution.status)) {
+			const ownerId = distribution.user?._id?.toString() || distribution.user?.toString();
+			socketService.emitDistributionStopped(ownerId, {
+				distributionId: distribution.distributionId,
+				id: distribution._id,
+				status: distribution.status,
+				subStatus: null,
+				accountId:
+					distribution.luxeeAccount?._id?.toString() ||
+					distribution.luxeeAccount?.toString(),
+				accountEmail: distribution.luxeeAccount?.luxeeEmail || distribution.accountEmail || 'Unknown',
+				profileUid: distribution.config?.profileUid,
+				profileName: distribution.config?.profileName || 'N/A',
+				distributionType: distribution.config?.distributionType || 'chat',
+				sentMessagesCount: distribution.sentMessagesCount || 0,
+				skippedClientsCount: distribution.skippedClientsCount || 0,
+				stoppedAt: distribution.stoppedAt,
+			});
 			return {
 				id: distribution._id,
 				status: distribution.status,
@@ -501,6 +521,7 @@ class SpambotService {
 
 			// Обновить статус в БД
 			distribution.status = 'stopped';
+			distribution.subStatus = null;
 			distribution.stoppedAt = new Date();
 			await distribution.save();
 
@@ -514,6 +535,7 @@ class SpambotService {
 				distributionId: distribution.distributionId,
 				id: distribution._id,
 				status: 'stopped',
+				subStatus: null,
 				accountId:
 					distribution.luxeeAccount?._id?.toString() ||
 					distribution.luxeeAccount?.toString(),
@@ -627,6 +649,7 @@ class SpambotService {
 			id: d._id,
 			distributionId: d.distributionId,
 			status: d.status,
+			subStatus: d.subStatus,
 			accountId: d.luxeeAccount?._id?.toString() || d.luxeeAccount?.toString(),
 			accountEmail: d.accountEmail || '❌ No Email',
 			profileUid: d.config.profileUid,
@@ -761,6 +784,7 @@ class SpambotService {
 			id: d._id,
 			distributionId: d.distributionId,
 			status: d.status,
+			subStatus: d.subStatus,
 			accountEmail: d.accountEmail || '❌ No Email',
 			userEmail: d.user?.email || '❌ User Deleted',
 			userId: d.user?._id || null,

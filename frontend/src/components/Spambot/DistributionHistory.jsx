@@ -26,7 +26,10 @@ const DistributionHistory = ({ distributions, loading, onStop, onRemoveFromQueue
 		);
 	}
 
-	const getStatusColor = (status) => {
+	const getStatusColor = (status, subStatus) => {
+		if (subStatus === 'catch_up_waiting') {
+			return 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20';
+		}
 		switch (status) {
 			case 'running':
 				return 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20';
@@ -43,7 +46,10 @@ const DistributionHistory = ({ distributions, loading, onStop, onRemoveFromQueue
 		}
 	};
 
-	const getStatusText = (status) => {
+	const getStatusText = (status, subStatus) => {
+		if (subStatus === 'catch_up_waiting') {
+			return 'CatchUp заполнен';
+		}
 		switch (status) {
 			case 'running':
 				return 'Выполняется';
@@ -131,8 +137,8 @@ const DistributionHistory = ({ distributions, loading, onStop, onRemoveFromQueue
 									{dist.distributionType === 'chat' ? 'Чат' : 'Почта'}
 								</td>
 								<td className="py-3 px-2" data-label="Статус">
-									<span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${getStatusColor(dist.status)}`}>
-										{getStatusText(dist.status)}
+									<span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${getStatusColor(dist.status, dist.subStatus)}`}>
+										{getStatusText(dist.status, dist.subStatus)}
 									</span>
 								</td>
 								<td className="py-3 px-2 text-sm text-gray-700 dark:text-gray-300" data-label="Отправлено">

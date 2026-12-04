@@ -140,7 +140,8 @@ class SpambotService:
         distribution_id: str, 
         sent_count: Optional[int] = None, 
         skipped_count: Optional[int] = None,
-        current_client: Optional[str] = None
+        current_client: Optional[str] = None,
+        sub_status: Optional[str] = None
     ):
         """
         Thread-safe status update callable from executor thread.
@@ -157,13 +158,15 @@ class SpambotService:
             sent_messages_count=sent_count if sent_count is not None else current.sent_messages_count,
             skipped_clients=skipped_count if skipped_count is not None else current.skipped_clients,
             current_client=current_client if current_client is not None else current.current_client,
-            error_message=current.error_message
+            error_message=current.error_message,
+            sub_status=sub_status if sub_status is not None else current.sub_status
         )
         
         logger.debug(
             f"[Service] Status updated for {distribution_id}: "
             f"sent={self.statuses[distribution_id].sent_messages_count}, "
-            f"skipped={self.statuses[distribution_id].skipped_clients}"
+            f"skipped={self.statuses[distribution_id].skipped_clients}, "
+            f"sub_status={self.statuses[distribution_id].sub_status}"
         )
         
         # Persist to file for recovery
@@ -175,6 +178,7 @@ class SpambotService:
                 "sent_messages_count": self.statuses[distribution_id].sent_messages_count,
                 "skipped_clients": self.statuses[distribution_id].skipped_clients,
                 "current_client": self.statuses[distribution_id].current_client,
+                "sub_status": self.statuses[distribution_id].sub_status,
                 "updated_at": time.time()
             }
             with open(status_file, 'w') as f:
@@ -266,9 +270,9 @@ class SpambotService:
                 return self._should_stop.get(distribution_id, False)
             
             # Create status_updater callback for real-time updates
-            def status_updater(sent: Optional[int] = None, skipped: Optional[int] = None, client: Optional[str] = None):
+            def status_updater(sent: Optional[int] = None, skipped: Optional[int] = None, client: Optional[str] = None, sub_status: Optional[str] = None):
                 """Callback for real-time status updates from distribution process"""
-                self._update_distribution_status(distribution_id, sent, skipped, client)
+                self._update_distribution_status(distribution_id, sent, skipped, client, sub_status)
             
             # Run in thread pool (since it's synchronous and blocking)
             loop = asyncio.get_event_loop()
@@ -364,7 +368,8 @@ class SpambotService:
             limit=config.limit,
             filter_update_limit=config.filter_update_limit,
             max_time_minutes=config.max_time_minutes,
-            specific_users=config.specific_users
+            specific_users=config.specific_users,
+            catch_up_wait_enabled=not config.only_not_empty_chat,
         )
         
         return distribution

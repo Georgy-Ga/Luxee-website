@@ -770,6 +770,96 @@ class Luxee:
                 return True
         return False
 
+    # -------------------- Catch Up waiting helpers --------------------
+
+    CATCH_UP_CHECK_INTERVAL_SECONDS = 15  # Как часто проверять очистку Catch Up
+
+    def _check_catch_up_count(self, distribution: Distribution = None) -> int:
+        """
+        Проверить количество чатов в Catch Up на текущей странице БЕЗ открытия оверлея.
+        Перед проверкой сверяемся с сохранённым URL чата — если мы не на той странице,
+        возвращаемся по сохранённой ссылке.
+
+        Возвращает 0 при любой ошибке (чтобы не блокировать рассылку).
+        """
+        try:
+            # Сверяемся с сохранённым URL чата, если есть что сравнивать
+            if distribution and distribution.current_chat_url:
+                try:
+                    current_url = self.browser.get_location()
+                    if current_url != distribution.current_chat_url:
+                        logger.info(
+                            f"[Catch Up] Не на странице чата ({current_url}), "
+                            f"возвращаемся на {distribution.current_chat_url}"
+                        )
+                        self.browser.go_to(distribution.current_chat_url)
+                        self.browser.wait_until_element_is_visible(
+                            '//div[@id="chat_title-opponent"]', timeout=10
+                        )
+                except Exception as nav_e:
+                    logger.warning(f"[Catch Up] Не удалось сверяться с URL чата: {nav_e}")
+
+            badge = self.browser.find_element(
+                '//div[@id="profile-catchup"]//*[contains(@class, "profiles_new-messages")]'
+            )
+            text = (badge.text or "").strip()
+            count = int(re.sub(r"\D", "", text)) if text else 0
+            logger.info(f"[Catch Up] Count: {count}")
+            return count
+        except Exception as e:
+            logger.warning(f"[Catch Up] Could not read count: {e}")
+            return 0
+
+    def _wait_for_catch_up_empty(
+        self,
+        distribution: Distribution,
+        should_stop_callback=None,
+        status_updater=None,
+    ) -> None:
+        """
+        Ждать пока Catch Up не очистится (count == 0).
+        Наклонённое время добавляется в distribution.catch_up_wait_seconds_total
+        для паузы таймера max_time_minutes.
+        """
+        # Устанавливаем sub_status = catch_up_waiting перед началом ожидания
+        if status_updater:
+            status_updater(sub_status='catch_up_waiting')
+
+        wait_start = time.time()
+        check_interval = self.CATCH_UP_CHECK_INTERVAL_SECONDS
+        # Спим короткими интервалами, чтобы своевременно реагировать на стоп-запрос
+        sleep_step = 1.0
+
+        while True:
+            # Прервать ожидание если рассылку остановили
+            if should_stop_callback and should_stop_callback():
+                logger.info("[Catch Up] Waiting interrupted by stop request")
+                break
+
+            count = self._check_catch_up_count(distribution)
+            if count == 0:
+                logger.info("[Catch Up] Empty — proceeding with distribution")
+                break
+
+            logger.info(f"[Catch Up] Not empty ({count}), waiting {check_interval}s before next check...")
+            # Спим небольшими порциями с проверкой стопа между ними
+            slept = 0.0
+            while slept < check_interval:
+                if should_stop_callback and should_stop_callback():
+                    logger.info("[Catch Up] Waiting interrupted by stop request during sleep")
+                    break
+                time.sleep(min(sleep_step, check_interval - slept))
+                slept += sleep_step
+            if should_stop_callback and should_stop_callback():
+                break
+
+        # Сбрасываем sub_status после выхода из ожидания
+        if status_updater:
+            status_updater(sub_status=None)
+
+        distribution.catch_up_wait_seconds_total += time.time() - wait_start
+        logger.info(f"[Catch Up] Waiting ended, total wait time: {distribution.catch_up_wait_seconds_total:.1f}s")
+
     @relogin_and_retry_if_site_fail()
     def start_distribution(self, distribution: Distribution, should_stop_callback=None, status_updater=None):
         """Starts the distribution process."""
@@ -778,17 +868,22 @@ class Luxee:
         # Ensure the clients page lock overlay is removed before starting distribution
         self._remove_lock_overlay()
 
+        # Флаг остановки для прерывания всего цикла while
+        stop_requested = False
+
         while distribution.sent_messages_count < distribution.limit:
             # Check if we should stop
             if should_stop_callback and should_stop_callback():
                 logger.info("Distribution stopped by external request")
+                stop_requested = True
                 break
                 
             if distribution.max_time_minutes > 0:
-                elapsed_time = (time.time() - start_time) / 60
+                elapsed_time = (time.time() - start_time - distribution.catch_up_wait_seconds_total) / 60
                 if elapsed_time >= distribution.max_time_minutes:
                     logger.info(f"Time limit reached ({distribution.max_time_minutes} minutes). "
                                 f"Stopping distribution!")
+                    stop_requested = True
                     break
             try:
                 clients = self.filter_clients(distribution)
@@ -798,6 +893,12 @@ class Luxee:
                 sent_messages_on_page = 0
 
                 for client in clients:
+                    # Проверяем остановку перед началом обработки клиента
+                    if should_stop_callback and should_stop_callback():
+                        logger.info("Distribution stopped by external request before client processing")
+                        stop_requested = True
+                        break
+
                     if sent_messages_on_page >= distribution.filter_update_limit:
                         break
 
@@ -825,6 +926,11 @@ class Luxee:
 
                             logger.info(f"Visiting chat with client '{client}'.")
                             self.visit_chat(client, distribution.profile)
+                            # Сохраняем URL текущего чата для сверки перед проверкой Catch Up
+                            try:
+                                distribution.current_chat_url = self.browser.get_location()
+                            except Exception:
+                                distribution.current_chat_url = None
 
                             # Проверка онлайн статуса ТОЛЬКО для конкретных пользователей
                             if distribution.specific_users:
@@ -849,6 +955,34 @@ class Luxee:
                                     logger.info(f"Skip client {client} because this messages was already sent recently.")
                                     break
 
+                            # Catch Up waiting: ждём очистки перед отправкой, если фильтр требует
+                            if distribution.catch_up_wait_enabled:
+                                should_wait = False
+                                if distribution.only_empty_chat:
+                                    # Все чаты пустые по фильтру — всегда ждём
+                                    should_wait = True
+                                elif not any_messages_in_chat:
+                                    # Фильтр "всем": ждём только если пользователь не писал нам
+                                    should_wait = True
+
+                                if should_wait:
+                                    self._wait_for_catch_up_empty(
+                                        distribution,
+                                        should_stop_callback,
+                                        status_updater,
+                                    )
+                                    # Если остановка запрошена во время ожидания Catch Up — выходим
+                                    if should_stop_callback and should_stop_callback():
+                                        logger.info("[Catch Up] Breaking client loop after stop during wait")
+                                        stop_requested = True
+                                        break
+
+                            # Проверяем остановку перед отправкой сообщения — всегда, независимо от фильтра
+                            if should_stop_callback and should_stop_callback():
+                                logger.info("Distribution stopped by external request before send_messages")
+                                stop_requested = True
+                                break
+
                             self.send_messages(client, distribution.messages, retries=1)
                             message_sent = True
                             break  # Успешно отправлено
@@ -861,7 +995,11 @@ class Luxee:
                                 logger.error(f"Failed to send to client {client} after {retry_attempts} attempts: {e}. Skipping...")
                                 distribution.skipped_clients += 1
                                 break
-                    
+                        
+                    # Если стоп запрошен во время обработки клиента — выходим из цикла клиентов
+                    if stop_requested:
+                        break
+
                     if message_sent:
                         sent_messages_on_page += 1
                         distribution.sent_messages_count += 1
@@ -882,6 +1020,10 @@ class Luxee:
                             time.sleep(sleep_seconds)
             except CompleteDestributionError:
                 logger.info("Distribution completed")
+                break
+
+            # Если стоп запрошен во время обработки клиентов — выходим из цикла while
+            if stop_requested:
                 break
 
     @relogin_and_retry_if_site_fail()

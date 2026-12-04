@@ -74,8 +74,9 @@ class Distribution:
             filter_update_limit: int,
             messages: list[Message] = None,
             mail_message: MailMessage = None,
-            max_time_minutes: int = 99999,
-            specific_users: list[int] = None
+        max_time_minutes: int = 99999,
+        specific_users: list[int] = None,
+        catch_up_wait_enabled: bool = False
     ):
         self.profile: Profile = profile
         self.purchased: bool = purchased
@@ -100,3 +101,12 @@ class Distribution:
         self.sent_messages_count = 0
         self.skipped_clients: int = 0
         self.processed_clients: list[int] = []
+
+        # Catch Up waiting logic (для чат-рассылок с фильтром "пустые чаты" / "всем")
+        self.catch_up_wait_enabled: bool = catch_up_wait_enabled
+        self.catch_up_wait_seconds_total: float = 0.0
+
+        # Временно сохраняем URL текущего чата (не в БД, только в памяти рассылки)
+        # Нужно чтобы перед каждой проверкой Catch Up сверяться: находимся ли мы
+        # всё ещё на странице того же чата, к которому готовимся отправить сообщение.
+        self.current_chat_url: str = None

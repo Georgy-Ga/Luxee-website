@@ -119,6 +119,7 @@ class DistributionStatus(BaseModel):
     skipped_clients: int = Field(0, ge=0, description="Number of clients skipped")
     current_client: Optional[str] = Field(None, description="Current client being processed")
     error_message: Optional[str] = Field(None, description="Error message if status is 'error'")
+    sub_status: Optional[str] = Field(None, description="Sub-status: 'catch_up_waiting' when waiting for Catch Up to clear")
     
     class Config:
         json_schema_extra = {
@@ -127,7 +128,8 @@ class DistributionStatus(BaseModel):
                 "sent_messages_count": 25,
                 "skipped_clients": 3,
                 "current_client": "User123",
-                "error_message": None
+                "error_message": None,
+                "sub_status": None
             }
         }
 

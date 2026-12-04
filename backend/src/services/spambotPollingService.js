@@ -67,7 +67,8 @@ class SpambotPollingService {
 						await distribution.updateStatus({
 							status: status.status,
 							sent_messages_count: status.sentMessagesCount,
-							skipped_clients: status.skippedClientsCount
+							skipped_clients: status.skippedClientsCount,
+							sub_status: status.sub_status
 						});
 					}
 				} catch (error) {
@@ -294,7 +295,8 @@ class SpambotPollingService {
 			const statusChanged = 
 				distribution.status !== status.status ||
 				distribution.sentMessagesCount !== status.sentMessagesCount ||
-				distribution.skippedClientsCount !== status.skippedClientsCount;
+				distribution.skippedClientsCount !== status.skippedClientsCount ||
+				distribution.subStatus !== status.sub_status;
 
 			if (statusChanged) {
 				console.log(`[Spambot Polling] 🔄 Status changed for distribution ${distribution.distributionId}`);
@@ -311,6 +313,7 @@ class SpambotPollingService {
 					distributionId: distribution.distributionId,
 					id: distribution._id,
 					status: status.status,
+					subStatus: status.sub_status,
 					sentMessagesCount: status.sentMessagesCount,
 					skippedClientsCount: status.skippedClientsCount,
 					currentClient: status.currentClient,

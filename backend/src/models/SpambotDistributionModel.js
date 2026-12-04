@@ -94,6 +94,7 @@ const SpambotDistributionSchema = new Schema({
 	sentMessagesCount: { type: Number, default: 0 },
 	skippedClientsCount: { type: Number, default: 0 },
 	currentClient: { type: String },
+	subStatus: { type: String },
 	
 	// Error handling
 	errorMessage: { type: String },
@@ -121,6 +122,12 @@ SpambotDistributionSchema.methods.updateStatus = function(statusData) {
 	this.sentMessagesCount = statusData.sent_messages_count ?? this.sentMessagesCount;
 	this.skippedClientsCount = statusData.skipped_clients ?? this.skippedClientsCount;
 	this.currentClient = statusData.current_client || this.currentClient;
+	// Сбрасываем subStatus при переходе в финальный статус
+	if (statusData.sub_status !== undefined) {
+		this.subStatus = statusData.sub_status;
+	} else if (['completed', 'error', 'stopped'].includes(this.status)) {
+		this.subStatus = null;
+	}
 	this.errorMessage = statusData.error_message || this.errorMessage;
 	
 	if (statusData.status === 'running' && !this.startedAt) {
