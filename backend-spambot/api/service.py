@@ -34,6 +34,8 @@ from api.models import (
 STATUSES_DIR = Path(tempfile.gettempdir()) / "spambot_statuses"
 STATUSES_DIR.mkdir(parents=True, exist_ok=True)
 
+_NOT_PROVIDED = object()
+
 
 class SpambotService:
     """Service to manage spambot distributions"""
@@ -138,10 +140,10 @@ class SpambotService:
     def _update_distribution_status(
         self, 
         distribution_id: str, 
-        sent_count: Optional[int] = None, 
-        skipped_count: Optional[int] = None,
-        current_client: Optional[str] = None,
-        sub_status: Optional[str] = None
+        sent_count: Optional[int] = _NOT_PROVIDED, 
+        skipped_count: Optional[int] = _NOT_PROVIDED,
+        current_client: Optional[str] = _NOT_PROVIDED,
+        sub_status: Optional[str] = _NOT_PROVIDED
     ):
         """
         Thread-safe status update callable from executor thread.
@@ -155,11 +157,11 @@ class SpambotService:
         # Update only provided values
         self.statuses[distribution_id] = DistributionStatus(
             status=current.status,
-            sent_messages_count=sent_count if sent_count is not None else current.sent_messages_count,
-            skipped_clients=skipped_count if skipped_count is not None else current.skipped_clients,
-            current_client=current_client if current_client is not None else current.current_client,
+            sent_messages_count=sent_count if sent_count is not _NOT_PROVIDED else current.sent_messages_count,
+            skipped_clients=skipped_count if skipped_count is not _NOT_PROVIDED else current.skipped_clients,
+            current_client=current_client if current_client is not _NOT_PROVIDED else current.current_client,
             error_message=current.error_message,
-            sub_status=sub_status if sub_status is not None else current.sub_status
+            sub_status=sub_status if sub_status is not _NOT_PROVIDED else current.sub_status
         )
         
         logger.debug(
@@ -270,7 +272,7 @@ class SpambotService:
                 return self._should_stop.get(distribution_id, False)
             
             # Create status_updater callback for real-time updates
-            def status_updater(sent: Optional[int] = None, skipped: Optional[int] = None, client: Optional[str] = None, sub_status: Optional[str] = None):
+            def status_updater(sent=_NOT_PROVIDED, skipped=_NOT_PROVIDED, client=_NOT_PROVIDED, sub_status=_NOT_PROVIDED):
                 """Callback for real-time status updates from distribution process"""
                 self._update_distribution_status(distribution_id, sent, skipped, client, sub_status)
             
