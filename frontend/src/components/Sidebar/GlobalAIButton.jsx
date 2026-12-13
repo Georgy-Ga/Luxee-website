@@ -23,13 +23,21 @@ const GlobalAIButton = ({ onSuccess, onError }) => {
       };
     }
     
-    // status === 'off' - заблокирован или не доступен для включения
+    // status === 'off'
+    if (canEnableAny) {
+      // Можно включить (админ выдал право на хотя бы один аккаунт) — белая кнопка
+      return {
+        className: 'bg-white hover:bg-gray-100 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-900 dark:text-white cursor-pointer border border-gray-300 dark:border-gray-500',
+        text: 'AI',
+        title: 'AI выключен. Нажмите чтобы включить',
+      };
+    }
+    
+    // Нельзя включить — серый некликабельный
     return {
       className: 'bg-gray-400 text-white cursor-not-allowed opacity-60',
       text: 'AI',
-      title: canEnableAny
-        ? 'AI выключен. Нажмите чтобы включить'
-        : 'AI выключен. Включить может только админ',
+      title: 'AI выключен. Включить может только админ',
     };
   };
 

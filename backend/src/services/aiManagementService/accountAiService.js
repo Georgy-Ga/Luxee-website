@@ -30,7 +30,7 @@ const withAccountLock = async (accountId, fn) => {
 export const getAllAccountsAiStatus = async () => {
 	try {
 		const accounts = await LuxeeAccountModel.find()
-			.select('user luxeeEmail aiEnabled aiEnabledByAdmin')
+			.select('user luxeeEmail aiEnabled aiEnabledByAdmin aiSelfToggleAllowed')
 			.populate('user', 'email')
 			.sort({ createdAt: 1 });
 		return accounts;
@@ -43,7 +43,7 @@ export const getAllAccountsAiStatus = async () => {
 export const getUserAccountsAiStatus = async (userId) => {
 	try {
 		const accounts = await LuxeeAccountModel.find({ user: userId })
-			.select('luxeeEmail aiEnabled aiEnabledByAdmin')
+			.select('luxeeEmail aiEnabled aiEnabledByAdmin aiSelfToggleAllowed')
 			.sort({ createdAt: 1 });
 		return accounts;
 	} catch (error) {
@@ -57,7 +57,7 @@ export const getAccountAiStatus = async (userId, accountId) => {
 		const account = await LuxeeAccountModel.findOne({
 			_id: accountId,
 			user: userId,
-		}).select('luxeeEmail aiEnabled aiEnabledByAdmin');
+		}).select('luxeeEmail aiEnabled aiEnabledByAdmin aiSelfToggleAllowed');
 
 		if (!account) {
 			throw new Error('Account not found');
@@ -81,7 +81,7 @@ export const setAccountAiByAdmin = async (accountId, enabled) => {
 			aiEnabled: enabled  // Админ контролирует ОБА флага
 		},
 		{ returnDocument: 'after' },
-	).select('luxeeEmail aiEnabled aiEnabledByAdmin user');
+	).select('luxeeEmail aiEnabled aiEnabledByAdmin aiSelfToggleAllowed user');
 
 		if (!account) {
 			throw new Error('Account not found');
@@ -131,7 +131,7 @@ export const setAccountAiByAdmin = async (accountId, enabled) => {
 		// раньше слали намерение до старта движка; упал старт — UI врал ON
 		// при мёртвом движке. Теперь перечитываем БД и шлём ФАКТ.
 		const fresh = await LuxeeAccountModel.findById(accountId).select(
-			'luxeeEmail aiEnabled aiEnabledByAdmin user',
+			'luxeeEmail aiEnabled aiEnabledByAdmin aiSelfToggleAllowed user',
 		);
 		if (fresh) {
 			socketService.emitAccountAIChanged(
@@ -139,6 +139,7 @@ export const setAccountAiByAdmin = async (accountId, enabled) => {
 				fresh.user.toString(),
 				fresh.aiEnabled,
 				fresh.aiEnabledByAdmin,
+				fresh.aiSelfToggleAllowed,
 				'admin',
 			);
 		}
@@ -166,7 +167,8 @@ export const toggleAccountAi = async (userId, accountId) => {
 		const newStatus = !account.aiEnabled;
 
 		// ВАЖНО: Пользователь может ВЫКЛЮЧИТЬ AI, но НЕ может ВКЛЮЧИТЬ без разрешения админа
-		if (newStatus === true && !account.aiEnabledByAdmin) {
+		// или без права на самоуправление (aiSelfToggleAllowed), выданного админом
+		if (newStatus === true && !account.aiEnabledByAdmin && !account.aiSelfToggleAllowed) {
 			throw new Error('AI disabled by admin. Cannot enable. Contact administrator.');
 		}
 
@@ -178,10 +180,10 @@ export const toggleAccountAi = async (userId, accountId) => {
 
 		console.log(
 			`[AI Management Service] User ${userId} toggled AI for account ${accountId}:`,
-			`aiEnabled=${newStatus}, aiEnabledByAdmin=${account.aiEnabledByAdmin}`
+			`aiEnabled=${newStatus}, aiEnabledByAdmin=${account.aiEnabledByAdmin}, aiSelfToggleAllowed=${account.aiSelfToggleAllowed}`
 		);
 
-		if (account.aiEnabled && account.aiEnabledByAdmin) {
+		if (account.aiEnabled && (account.aiEnabledByAdmin || account.aiSelfToggleAllowed)) {
 			// Запускаем автоответы если AI включен и админ разрешил
 			try {
 				console.log(`[AI Management Service] Starting auto-response for account ${accountId}...`);
@@ -220,13 +222,14 @@ export const toggleAccountAi = async (userId, accountId) => {
 		const fresh = await LuxeeAccountModel.findOne({
 			_id: accountId,
 			user: userId,
-		}).select('aiEnabled aiEnabledByAdmin');
+		}).select('aiEnabled aiEnabledByAdmin aiSelfToggleAllowed');
 		if (fresh) {
 			socketService.emitAccountAIChanged(
 				accountId,
 				userId,
 				fresh.aiEnabled,
 				fresh.aiEnabledByAdmin,
+				fresh.aiSelfToggleAllowed,
 				'user',
 			);
 		}
@@ -244,12 +247,12 @@ export const canAccountUseAi = async (userId, accountId) => {
 		const account = await LuxeeAccountModel.findOne({
 			_id: accountId,
 			user: userId,
-		}).select('aiEnabled aiEnabledByAdmin');
+		}).select('aiEnabled aiEnabledByAdmin aiSelfToggleAllowed');
 
 		if (!account) {
 			return false;
 		}
-		return account.aiEnabledByAdmin && account.aiEnabled;
+		return account.aiEnabled && (account.aiEnabledByAdmin || account.aiSelfToggleAllowed);
 	} catch (error) {
 		console.error('[AI Management Service] Error checking if account can use AI:', error);
 		return false;
@@ -303,17 +306,18 @@ export const toggleAllMyAccountsAi = async (userId) => {
 					shouldChange = true;
 					newStatus = false;
 					account.aiEnabledByAdmin = false;
+					// aiSelfToggleAllowed НЕ сбрасываем — только админ может менять это право
 				} else {
 					// Не все включены → включаем только те что выключены
-					if (!account.aiEnabled && account.aiEnabledByAdmin) {
-						// Включаем только если выключен И админ разрешил
+					if (!account.aiEnabled && (account.aiEnabledByAdmin || account.aiSelfToggleAllowed)) {
+						// Включаем только если выключен И (админ разрешил ИЛИ выдано право自我управления)
 						shouldChange = true;
 						newStatus = true;
 					}
 				}
 				
 				if (!shouldChange) {
-					console.log(`[AI Management Service] Skipping account ${account._id}: no change needed (aiEnabled=${account.aiEnabled}, aiEnabledByAdmin=${account.aiEnabledByAdmin})`);
+					console.log(`[AI Management Service] Skipping account ${account._id}: no change needed (aiEnabled=${account.aiEnabled}, aiEnabledByAdmin=${account.aiEnabledByAdmin}, aiSelfToggleAllowed=${account.aiSelfToggleAllowed})`);
 					results.push({ accountId: account._id, status: 'skipped', reason: 'No change needed' });
 					continue;
 				}
@@ -322,9 +326,9 @@ export const toggleAllMyAccountsAi = async (userId) => {
 				await account.save();
 				
 				// ✅ FIX: Перезагружаем аккаунт из БД для получения актуальных данных
-				const freshAccount = await LuxeeAccountModel.findById(account._id).select('aiEnabled aiEnabledByAdmin');
-				
-				if (newStatus && freshAccount.aiEnabledByAdmin) {
+			const freshAccount = await LuxeeAccountModel.findById(account._id).select('aiEnabled aiEnabledByAdmin aiSelfToggleAllowed');
+			
+				if (newStatus && (freshAccount.aiEnabledByAdmin || freshAccount.aiSelfToggleAllowed)) {
 					// Включаем AI
 					await aiBrowserContextService.getOrCreateAiContext(account._id);
 					await aiAutoResponseService.start(account._id);
@@ -341,7 +345,8 @@ export const toggleAllMyAccountsAi = async (userId) => {
 				changedAccounts.push({
 					accountId: account._id.toString(),
 					aiEnabled: freshAccount.aiEnabled,
-					aiEnabledByAdmin: freshAccount.aiEnabledByAdmin
+					aiEnabledByAdmin: freshAccount.aiEnabledByAdmin,
+					aiSelfToggleAllowed: freshAccount.aiSelfToggleAllowed
 				});
 			} catch (error) {
 				console.error(`[AI Management Service] ✗ Failed to toggle AI for account ${account._id}:`, error);
@@ -362,6 +367,80 @@ export const toggleAllMyAccountsAi = async (userId) => {
 		};
 	} catch (error) {
 		console.error('[AI Management Service] Error toggling all my accounts AI:', error);
+		throw error;
+	}
+};
+
+export const setAccountAiSelfToggle = async (accountId, allowed) => {
+	return withAccountLock(accountId, async () => {
+		try {
+			const account = await LuxeeAccountModel.findByIdAndUpdate(
+				accountId,
+				{ 
+					aiSelfToggleAllowed: allowed  // Админ выдаёт/забирает право оператору самому переключать ИИ
+				},
+				{ returnDocument: 'after' },
+			).select('luxeeEmail aiEnabled aiEnabledByAdmin aiSelfToggleAllowed user');
+
+			if (!account) {
+				throw new Error('Account not found');
+			}
+
+			console.log(
+				`[AI Management Service] Admin set self-toggle for account ${accountId} (${account.luxeeEmail}):`,
+				`aiSelfToggleAllowed=${allowed}`
+			);
+
+			const fresh = await LuxeeAccountModel.findById(accountId).select(
+				'luxeeEmail aiEnabled aiEnabledByAdmin aiSelfToggleAllowed user',
+			);
+			if (fresh) {
+				socketService.emitAccountAIChanged(
+					accountId,
+					fresh.user.toString(),
+					fresh.aiEnabled,
+					fresh.aiEnabledByAdmin,
+					fresh.aiSelfToggleAllowed,
+					'admin',
+				);
+			}
+
+			return fresh || account;
+		} catch (error) {
+			console.error('[AI Management Service] Error setting account AI self-toggle:', error);
+			throw error;
+		}
+	});
+};
+
+export const setAllUserAccountsAiSelfToggle = async (userId, allowed) => {
+	try {
+		const accounts = await LuxeeAccountModel.find({ user: userId });
+		console.log(`[AI Management Service] Admin setting self-toggle to ${allowed} for ${accounts.length} accounts of user ${userId}`);
+
+		await LuxeeAccountModel.updateMany(
+			{ user: userId },
+			{ aiSelfToggleAllowed: allowed }
+		);
+
+		// Emit bulk socket event for each account
+		const updatedAccounts = await LuxeeAccountModel.find({ user: userId }).select('_id luxeeEmail aiEnabled aiEnabledByAdmin aiSelfToggleAllowed user');
+		if (updatedAccounts.length > 0) {
+			socketService.emitBulkAIChanged(
+				userId,
+				updatedAccounts.map(acc => ({
+					accountId: acc._id.toString(),
+					aiEnabled: acc.aiEnabled,
+					aiEnabledByAdmin: acc.aiEnabledByAdmin,
+					aiSelfToggleAllowed: acc.aiSelfToggleAllowed,
+				})),
+				'admin'
+			);
+		}
+
+		return { updated: accounts.length };
+	} catch (error) {
+		console.error('[AI Management Service] Error setting all user accounts AI self-toggle:', error);
 		throw error;
 	}
 };

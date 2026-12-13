@@ -21,6 +21,8 @@ const aiManagementService = {
 	getUserAccountsAiStatus: accountAiService.getUserAccountsAiStatus,
 	getAccountAiStatus: accountAiService.getAccountAiStatus,
 	setAccountAiByAdmin: accountAiService.setAccountAiByAdmin,
+	setAccountAiSelfToggle: accountAiService.setAccountAiSelfToggle,
+	setAllUserAccountsAiSelfToggle: accountAiService.setAllUserAccountsAiSelfToggle,
 	toggleAccountAi: accountAiService.toggleAccountAi, // Пользователь может выключить, но не включить без разрешения админа
 	toggleAllMyAccountsAi: accountAiService.toggleAllMyAccountsAi, // Переключить AI на всех своих аккаунтах
 	canAccountUseAi: accountAiService.canAccountUseAi,

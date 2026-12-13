@@ -42,7 +42,7 @@ export const useAccountCreatedSync = () => {
       });
 
       // Также добавляем в пользовательские данные (для Sidebar, если это текущий пользователь)
-      addUserAccount(account._id, account.aiEnabled || false, account.aiEnabledByAdmin || false);
+      addUserAccount(account._id, account.aiEnabled || false, account.aiEnabledByAdmin || false, account.aiSelfToggleAllowed || false);
 
       console.log('[Account Sync] ✓ Account added to stores:', {
         userId,

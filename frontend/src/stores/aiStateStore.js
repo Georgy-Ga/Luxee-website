@@ -40,6 +40,7 @@ const useAiStateStore = create((set, get) => ({
         accountsMap.set(acc._id, {
           aiEnabled: acc.aiEnabled,
           aiEnabledByAdmin: acc.aiEnabledByAdmin,
+          aiSelfToggleAllowed: acc.aiSelfToggleAllowed,
         });
       });
 
@@ -72,10 +73,10 @@ const useAiStateStore = create((set, get) => ({
   /**
    * Добавить новый аккаунт в пользовательские данные
    */
-  addUserAccount: (accountId, aiEnabled = false, aiEnabledByAdmin = false) => {
+  addUserAccount: (accountId, aiEnabled = false, aiEnabledByAdmin = false, aiSelfToggleAllowed = false) => {
     const { userAccounts } = get();
     const newMap = new Map(userAccounts);
-    newMap.set(accountId, { aiEnabled, aiEnabledByAdmin });
+    newMap.set(accountId, { aiEnabled, aiEnabledByAdmin, aiSelfToggleAllowed });
 
     console.log('[AI State] Added user account:', accountId);
     set({ userAccounts: newMap });
@@ -133,11 +134,12 @@ const useAiStateStore = create((set, get) => ({
   /**
    * Обновить аккаунт в админских данных
    */
-  updateAccountInAdminData: ({ accountId, aiEnabled, aiEnabledByAdmin }) => {
+  updateAccountInAdminData: ({ accountId, aiEnabled, aiEnabledByAdmin, aiSelfToggleAllowed }) => {
     console.log('[AI State] 🔄 Updating account in admin data:', {
       accountId,
       aiEnabled,
       aiEnabledByAdmin,
+      aiSelfToggleAllowed,
     });
 
     set((state) => {
@@ -145,7 +147,7 @@ const useAiStateStore = create((set, get) => ({
         ...user,
         accounts: user.accounts.map((acc) =>
           acc._id === accountId
-            ? { ...acc, aiEnabled, aiEnabledByAdmin }
+            ? { ...acc, aiEnabled, aiEnabledByAdmin, aiSelfToggleAllowed }
             : acc
         ),
       }));
@@ -163,7 +165,7 @@ const useAiStateStore = create((set, get) => ({
   /**
    * Добавить новый аккаунт в админские данные
    */
-  addAccountToAdminData: ({ accountId, userId, luxeeEmail }) => {
+  addAccountToAdminData: ({ accountId, userId, luxeeEmail, aiSelfToggleAllowed = false }) => {
     console.log('[AI State] ➕ Adding account to admin data:', accountId);
 
     set((state) => {
@@ -178,6 +180,7 @@ const useAiStateStore = create((set, get) => ({
                 luxeeEmail,
                 aiEnabled: false,
                 aiEnabledByAdmin: false,
+                aiSelfToggleAllowed,
               },
             ],
           };

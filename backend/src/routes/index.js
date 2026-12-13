@@ -209,6 +209,18 @@ router.post(
 	AiManagementController.setAccountAiByAdmin,
 );
 router.post(
+	'/ai/accounts/:accountId/self-toggle',
+	authMiddleware,
+	roleMiddleware('admin'),
+	AiManagementController.setAccountAiSelfToggle,
+);
+router.post(
+	'/ai/users/:userId/self-toggle-all',
+	authMiddleware,
+	roleMiddleware('admin'),
+	AiManagementController.setAllUserAccountsAiSelfToggle,
+);
+router.post(
 	'/ai/my-accounts/:accountId/toggle',
 	authMiddleware,
 	AiManagementController.toggleMyAccountAi,

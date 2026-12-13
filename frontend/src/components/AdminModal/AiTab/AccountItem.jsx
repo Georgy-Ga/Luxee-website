@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useSocket } from '../../../contexts/SocketContext';
 import useAiStateStore from '../../../stores/aiStateStore';
 import AccountAIToggleButton from './AccountAIToggleButton';
+import AccountAiSelfToggleButton from './AccountAiSelfToggleButton';
 import AccountSectionsToggle from './AccountSectionsToggle';
 
 /**
@@ -42,7 +43,10 @@ const AccountItem = ({ account }) => {
       </div>
 
       <div className={`flex flex-col items-end gap-1 ${isRelogin ? 'opacity-60 pointer-events-none' : ''}`} title={isRelogin ? 'Идёт перелогин — кнопки заблокированы до завершения' : undefined}>
-        <AccountAIToggleButton accountId={account._id} />
+        <div className="flex items-center gap-1">
+          <AccountAIToggleButton accountId={account._id} />
+          <AccountAiSelfToggleButton accountId={account._id} />
+        </div>
         <AccountSectionsToggle accountId={account._id} />
       </div>
     </div>

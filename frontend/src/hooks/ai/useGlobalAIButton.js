@@ -69,7 +69,7 @@ export const useGlobalAIButton = () => {
   const canEnableAny = useMemo(() => {
     let can = false;
     userAccounts.forEach((acc) => {
-      if (acc.aiEnabledByAdmin) can = true;
+      if (acc.aiEnabledByAdmin || acc.aiSelfToggleAllowed) can = true;
     });
     return can;
   }, [userAccounts]);

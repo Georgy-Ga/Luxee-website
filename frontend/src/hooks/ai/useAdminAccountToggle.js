@@ -63,13 +63,13 @@ export const useAdminAccountToggle = (userId) => {
       await aiApi.setAllUserAccountsAiByAdmin(userId, newStatus);
       
       // ✅ FIX: Сразу обновляем локальное состояние (не ждем WebSocket)
-      // WebSocket может быть отключен или задержаться
-      console.log('[useAdminAccountToggle] Updating local state immediately');
+      // Сохраняем aiSelfToggleAllowed — только админ может менять это право через свой свитчер
       currentAccounts.forEach(acc => {
         store.updateAccountInAdminData({
           accountId: acc._id,
           aiEnabled: newStatus,
           aiEnabledByAdmin: newStatus,
+          aiSelfToggleAllowed: acc.aiSelfToggleAllowed,
         });
       });
       

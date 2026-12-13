@@ -56,6 +56,7 @@ export const useAiSync = () => {
         userId,
         aiEnabled,
         aiEnabledByAdmin,
+        aiSelfToggleAllowed,
         accounts,
         changedBy,
         luxeeEmail,
@@ -72,10 +73,12 @@ export const useAiSync = () => {
               accountId: account.accountId,
               aiEnabled: account.aiEnabled,
               aiEnabledByAdmin: account.aiEnabledByAdmin,
+              aiSelfToggleAllowed: account.aiSelfToggleAllowed,
             });
             updateUserAccount(account.accountId, {
               aiEnabled: account.aiEnabled,
               aiEnabledByAdmin: account.aiEnabledByAdmin,
+              aiSelfToggleAllowed: account.aiSelfToggleAllowed,
             });
           });
 
@@ -85,18 +88,19 @@ export const useAiSync = () => {
         }
 
         endBulkOperation();
-      } else if (type === 'account_added') {
+      } else       if (type === 'account_added') {
         // Новый аккаунт добавлен
         console.log('[AI Sync] ➕ New account added:', accountId);
 
         // Добавляем в пользовательские данные
-        addUserAccount(accountId, aiEnabled, aiEnabledByAdmin);
+        addUserAccount(accountId, aiEnabled, aiEnabledByAdmin, aiSelfToggleAllowed);
 
         // Добавляем в админские данные
         addAccountToAdminData({
           accountId,
           userId,
           luxeeEmail,
+          aiSelfToggleAllowed,
         });
       } else if (type === 'account_removed') {
         // Аккаунт удалён
@@ -119,10 +123,12 @@ export const useAiSync = () => {
           accountId,
           aiEnabled,
           aiEnabledByAdmin,
+          aiSelfToggleAllowed,
         });
         updateUserAccount(accountId, {
           aiEnabled,
           aiEnabledByAdmin,
+          aiSelfToggleAllowed,
         });
 
         endAccountProcessing(accountId);

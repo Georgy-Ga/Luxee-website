@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import { Badge } from '../../ui';
 import AccountToggleButton from './AccountToggleButton';
+import AccountAiSelfToggleAllButton from './AccountAiSelfToggleAllButton';
 import AccountsList from './AccountsList';
 import ExcludedProfilesModal from './ExcludedProfilesModal';
 import AiScheduleSettings from '../../AiSchedule/AiScheduleSettings';
@@ -60,6 +61,7 @@ const UserAiCard = ({
                 initialCount={user.excludedProfilesCount || 0}
               />
               <AccountToggleButton userId={user._id} />
+<AccountAiSelfToggleAllButton userId={user._id} />
             </>
           )}
         </div>

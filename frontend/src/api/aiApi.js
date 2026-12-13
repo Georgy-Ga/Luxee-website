@@ -123,6 +123,26 @@ export const aiApi = {
 	},
 
 	/**
+	 * Выдать/отобрать оператору право самому включать/выключать ИИ на аккаунте (только админ)
+	 * @param {string} accountId
+	 * @param {boolean} allowed - true = оператор может сам переключать ИИ, false = только админ
+	 */
+	setAccountAiSelfToggle: async (accountId, allowed) => {
+		const response = await api.post(`/ai/accounts/${accountId}/self-toggle`, { aiSelfToggleAllowed: allowed });
+		return response.data;
+	},
+
+	/**
+	 * Выдать/отобрать оператору право самому включать/выключать ИИ на ВСЕХ аккаунтах пользователя (только админ)
+	 * @param {string} userId
+	 * @param {boolean} allowed - true = оператор может сам переключать ИИ на всех аккаунтах, false = только админ
+	 */
+	setAllUserAccountsAiSelfToggle: async (userId, allowed) => {
+		const response = await api.post(`/ai/users/${userId}/self-toggle-all`, { aiSelfToggleAllowed: allowed });
+		return response.data;
+	},
+
+	/**
 	 * Переключить AI своего аккаунта
 	 */
 	toggleMyAccountAi: async (accountId) => {

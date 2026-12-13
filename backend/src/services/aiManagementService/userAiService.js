@@ -141,7 +141,10 @@ export const canUserUseAi = async (userId) => {
 		const hasActiveAccount = await LuxeeAccountModel.exists({
 			user: userId,
 			aiEnabled: true,
-			aiEnabledByAdmin: true
+			$or: [
+				{ aiEnabledByAdmin: true },
+				{ aiSelfToggleAllowed: true }
+			]
 		});
 		
 		const result = !!hasActiveAccount;
@@ -230,13 +233,14 @@ export const setAllUserAccountsAiByAdmin = async (userId, enabled, adminId) => {
 		}
 		
 		// 🚀 WebSocket: Отправляем bulk событие всем подключенным клиентам
-		const updatedAccounts = await LuxeeAccountModel.find({ user: userId }).select('_id aiEnabled aiEnabledByAdmin');
+		const updatedAccounts = await LuxeeAccountModel.find({ user: userId }).select('_id aiEnabled aiEnabledByAdmin aiSelfToggleAllowed user');
 		socketService.emitBulkAIChanged(
 			userId,
 			updatedAccounts.map(acc => ({
 				accountId: acc._id.toString(),
 				aiEnabled: acc.aiEnabled,
-				aiEnabledByAdmin: acc.aiEnabledByAdmin
+				aiEnabledByAdmin: acc.aiEnabledByAdmin,
+				aiSelfToggleAllowed: acc.aiSelfToggleAllowed
 			})),
 			'admin'
 		);

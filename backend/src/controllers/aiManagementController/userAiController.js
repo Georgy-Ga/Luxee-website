@@ -62,7 +62,8 @@ export const getAllUsersAiStatus = async (req, res) => {
 					_id: acc._id,
 					luxeeEmail: acc.luxeeEmail,
 					aiEnabled: acc.aiEnabled,
-					aiEnabledByAdmin: acc.aiEnabledByAdmin
+					aiEnabledByAdmin: acc.aiEnabledByAdmin,
+					aiSelfToggleAllowed: acc.aiSelfToggleAllowed
 				}))
 			};
 		});

@@ -11,6 +11,7 @@ const LuxeeAccountSchema = new Schema({
 	createdAt: { type: Date, default: Date.now },
 	aiEnabled: { type: Boolean, default: false }, // AI для этого аккаунта (пользователь может выключить)
 	aiEnabledByAdmin: { type: Boolean, default: false }, // Разрешил ли админ использовать AI (по умолчанию выключен)
+	aiSelfToggleAllowed: { type: Boolean, default: false }, // Админ дал оператору право самому включать/выключать AI на этом аккаунте
 	aiContext: { type: String }, // ID отдельного браузерного контекста для AI (для параллельной работы)
 	// Здоровье авторизации на Luxee: сессия может протухнуть (напр. админ сменил
 	// пароль на сайте). Проверяем реально (verify), перелогиниваемся до 3 раз,

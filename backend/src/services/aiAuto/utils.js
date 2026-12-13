@@ -461,14 +461,30 @@ const getActiveProfile = async (page, accountId, maxRetries = 3) => {
 					}
 				}
 			}
-			} else {
-				// Другая ошибка
-				logError(
+		} else {
+			// Другая ошибка
+			// Если контекст браузера закрыт (страница/браузер уничтожен при
+			// переключении ИИ выкл→вкл) — не ретраим, а возвращаем null.
+			// Цикл в index.js уже корректно обрабатывает null:
+			// вернёт { processed: false, reason: 'no_active_profile' }
+			// и попробует снова через 5 секунд.
+			if (
+				error.message.includes('Target page') ||
+				error.message.includes('context or browser has been closed') ||
+				error.message.includes('Protocol error')
+			) {
+				log(
 					'AI Auto',
-					`Error getting active profile (attempt ${attempt + 1}/${maxRetries}):`,
-					error,
+					`⚠️  Browser context closed for account ${accountId}, returning null (cycle will retry)`,
 				);
+				return null;
 			}
+			logError(
+				'AI Auto',
+				`Error getting active profile (attempt ${attempt + 1}/${maxRetries}):`,
+				error,
+			);
+		}
 		}
 
 		attempt++;

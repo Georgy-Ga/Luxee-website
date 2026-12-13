@@ -189,13 +189,14 @@ class SocketService {
 	/**
 	 * Emit события изменения AI для одного аккаунта
 	 */
-	emitAccountAIChanged(accountId, userId, aiEnabled, aiEnabledByAdmin, changedBy = 'user') {
+	emitAccountAIChanged(accountId, userId, aiEnabled, aiEnabledByAdmin, aiSelfToggleAllowed, changedBy = 'user') {
 		this.emitAIStatusChanged({
 			type: 'account',
 			accountId,
 			userId,
 			aiEnabled,
 			aiEnabledByAdmin,
+			aiSelfToggleAllowed,
 			changedBy
 		});
 	}

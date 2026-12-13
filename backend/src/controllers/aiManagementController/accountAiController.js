@@ -3,6 +3,7 @@
 import aiManagementService from '../../services/aiManagementService/index.js';
 import auditService from '../../services/auditService.js';
 import LuxeeAccountModel from '../../models/LuxeeAccountModel.js';
+import UserModel from '../../models/UserModel.js';
 
 export const getAccountAiStatus = async (req, res) => {
 	try {
@@ -86,6 +87,49 @@ export const setAccountAiByAdmin = async (req, res) => {
 		res.json({ success: true, message: 'Account AI status updated by admin' });
 	} catch (error) {
 		console.error('[AI Management Controller] Error setting account AI by admin:', error);
+		res.status(500).json({ success: false, error: error.message });
+	}
+};
+
+export const setAccountAiSelfToggle = async (req, res) => {
+	try {
+		const { accountId } = req.params;
+		const { aiSelfToggleAllowed } = req.body;
+		await aiManagementService.setAccountAiSelfToggle(accountId, aiSelfToggleAllowed, req.user.id);
+		try {
+			const acc = await LuxeeAccountModel.findById(accountId).select('user luxeeEmail').lean();
+			await auditService.log({
+				userId: acc?.user || req.user.id,
+				action: aiSelfToggleAllowed ? 'ai.self_toggle_enabled' : 'ai.self_toggle_disabled',
+				accountId,
+				detail: `Оператору ${aiSelfToggleAllowed ? 'разрешён' : 'запрещён'} самоуправление ИИ на ${acc?.luxeeEmail || accountId} (админ)`,
+				req,
+			});
+		} catch {}
+		res.json({ success: true, message: 'Account AI self-toggle updated by admin' });
+	} catch (error) {
+		console.error('[AI Management Controller] Error setting account AI self-toggle:', error);
+		res.status(500).json({ success: false, error: error.message });
+	}
+};
+
+export const setAllUserAccountsAiSelfToggle = async (req, res) => {
+	try {
+		const { userId } = req.params;
+		const { aiSelfToggleAllowed } = req.body;
+		await aiManagementService.setAllUserAccountsAiSelfToggle(userId, aiSelfToggleAllowed, req.user.id);
+		try {
+			const user = await UserModel.findById(userId).select('email').lean();
+			await auditService.log({
+				userId,
+				action: aiSelfToggleAllowed ? 'ai.self_toggle_enabled_all' : 'ai.self_toggle_disabled_all',
+				detail: `Оператору ${aiSelfToggleAllowed ? 'разрешён' : 'запрещён'} самоуправление ИИ на всех аккаунтах ${user?.email || userId} (админ)`,
+				req,
+			});
+		} catch {}
+		res.json({ success: true, message: 'All user accounts AI self-toggle updated by admin' });
+	} catch (error) {
+		console.error('[AI Management Controller] Error setting all user accounts AI self-toggle:', error);
 		res.status(500).json({ success: false, error: error.message });
 	}
 };

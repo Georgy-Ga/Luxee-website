@@ -23,15 +23,16 @@ export const useAccountAIButton = (accountId) => {
   const accountData = useAiStateStore((state) => state.userAccounts.get(accountId));
   const isEnabled = accountData?.aiEnabled || false;
   const aiEnabledByAdmin = accountData?.aiEnabledByAdmin || false;
+  const aiSelfToggleAllowed = accountData?.aiSelfToggleAllowed || false;
 
   // Обработчик клика
   const handleToggle = useCallback(async () => {
     // Блокируем если:
-    // 1. AI выключен (пользователь не может включить)
+    // 1. AI выключен и нет права на включение (ни aiEnabledByAdmin, ни aiSelfToggleAllowed)
     // 2. Уже идёт обработка
     // 3. Идёт массовая операция
-    // 4. Админ не разрешил AI для этого аккаунта
-    if (!isEnabled || !aiEnabledByAdmin || isLoading || processingAccounts.has(accountId) || processingBulk) {
+    const canEnable = aiEnabledByAdmin || aiSelfToggleAllowed;
+    if ((!isEnabled && !canEnable) || isLoading || processingAccounts.has(accountId) || processingBulk) {
       return { success: false, error: 'Cannot toggle: disabled or operation in progress' };
     }
 
@@ -51,12 +52,14 @@ export const useAccountAIButton = (accountId) => {
       await withTimeout(aiApi.toggleMyAccountAi(accountId));
       
       // ✅ FIX: Сразу обновляем локальное состояние (не ждем WebSocket)
-      // WebSocket может быть отключен или задержаться
+      // Обновляем только aiEnabled. aiSelfToggleAllowed не трогаем —
+      // оно может меняться только через админ-свайпер и приходит через WebSocket.
       const store = useAiStateStore.getState();
       console.log('[useAccountAIButton] Updating local state immediately');
+      const newStatus = !isEnabled;
       store.updateUserAccount(accountId, {
-        aiEnabled: false, // Пользователь может только выключить
-        aiEnabledByAdmin: aiEnabledByAdmin, // Не меняем
+        aiEnabled: newStatus,
+        aiEnabledByAdmin: aiEnabledByAdmin,
       });
       
       // Данные также обновятся через WebSocket (useAiSync) если подключен
@@ -82,6 +85,7 @@ export const useAccountAIButton = (accountId) => {
     accountId,
     isEnabled,
     aiEnabledByAdmin,
+    aiSelfToggleAllowed,
     isLoading,
     processingAccounts,
     processingBulk,
@@ -89,12 +93,14 @@ export const useAccountAIButton = (accountId) => {
     endAccountProcessing,
   ]);
 
-  // Кнопка заблокирована если обрабатывается или идёт массовая операция или выключена
-  const isButtonDisabled = isLoading || !isEnabled || !aiEnabledByAdmin || processingAccounts.has(accountId) || processingBulk;
+  // Кнопка заблокирована если обрабатывается или идёт массовая операция или выключена и нет права на включение
+  const canEnable = aiEnabledByAdmin || aiSelfToggleAllowed;
+  const isButtonDisabled = isLoading || (!isEnabled && !canEnable) || processingAccounts.has(accountId) || processingBulk;
 
   return {
     isEnabled,
     aiEnabledByAdmin,
+    aiSelfToggleAllowed,
     isLoading,
     isButtonDisabled,
     handleToggle,

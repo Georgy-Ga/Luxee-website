@@ -34,6 +34,8 @@ const aiManagementController = {
 	getAllAccountsAiStatus: accountAiController.getAllAccountsAiStatus,
 	getMyAccountsAiStatus: accountAiController.getMyAccountsAiStatus,
 	setAccountAiByAdmin: accountAiController.setAccountAiByAdmin,
+	setAccountAiSelfToggle: accountAiController.setAccountAiSelfToggle,
+	setAllUserAccountsAiSelfToggle: accountAiController.setAllUserAccountsAiSelfToggle,
 	toggleMyAccountAi: accountAiController.toggleMyAccountAi,
 	toggleAllMyAccountsAi: accountAiController.toggleAllMyAccountsAi,
 	getAccountSections: accountAiController.getAccountSections,
