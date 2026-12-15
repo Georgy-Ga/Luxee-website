@@ -7,7 +7,8 @@ import ExcludedProfilesModal from './ExcludedProfilesModal';
 import AiScheduleSettings from '../../AiSchedule/AiScheduleSettings';
 
 /**
- * Карточка пользователя с управлением AI для его аккаунтов
+ * Карточка пользователя с управлением AI для его аккаунтов.
+ * Фиолетовый boundary-стиль, единый с остальной AI-панелью.
  */
 const UserAiCard = ({
   user,
@@ -17,15 +18,15 @@ const UserAiCard = ({
   const hasAccounts = user.accounts && user.accounts.length > 0;
 
   return (
-    <div className="card p-3">
+    <div className="rounded-lg border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-3 transition-colors duration-300 hover:border-purple-400 dark:hover:border-purple-500">
       {/* Заголовок пользователя */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 flex-1">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 flex-1 min-w-0">
           {/* Кнопка раскрытия */}
           {hasAccounts && (
             <button
               onClick={onToggleExpand}
-              className="text-gray-600 dark:text-gray-300 hover:text-purple dark:hover:text-accent-light transition-colors"
+              className="w-6 h-6 flex items-center justify-center rounded-md text-gray-600 dark:text-gray-300 hover:text-purple dark:hover:text-accent-light hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors"
               aria-label={isExpanded ? 'Свернуть' : 'Развернуть'}
             >
               {isExpanded ? '▼' : '▶'}
@@ -33,7 +34,7 @@ const UserAiCard = ({
           )}
 
           {/* Email пользователя */}
-          <span className="font-medium text-gray-900 dark:text-white">
+          <span className="font-medium text-sm text-gray-900 dark:text-white truncate">
             {user.email}
           </span>
 
@@ -46,12 +47,12 @@ const UserAiCard = ({
         </div>
 
         {/* Статусы и кнопки */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {hasAccounts && (
             <>
-              <div className="text-sm text-gray-600 dark:text-gray-300">
-                <span>Аккаунтов: {user.accounts.length}</span>
-              </div>
+              <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                Аккаунтов: {user.accounts.length}
+              </span>
 
               <AiScheduleSettings userId={user._id} userEmail={user.email} />
               <ExcludedProfilesModal
@@ -61,7 +62,7 @@ const UserAiCard = ({
                 initialCount={user.excludedProfilesCount || 0}
               />
               <AccountToggleButton userId={user._id} />
-<AccountAiSelfToggleAllButton userId={user._id} />
+              <AccountAiSelfToggleAllButton userId={user._id} />
             </>
           )}
         </div>

@@ -1,7 +1,7 @@
 import PropTypes from 'prop-types';
 import { useEffect, useState } from 'react';
 import { aiApi } from '../../../api/aiApi';
-import { Toggle } from '../../ui';
+import { AiToggle } from '../../ui';
 
 const SECTIONS = [
   { key: 'newMessages', label: 'Новые сообщения', hint: 'Обычные чаты всех анкет' },
@@ -13,6 +13,7 @@ const SECTIONS = [
  * Мастер-выключатели разделов AI для отдельного Luxee аккаунта (админка).
  * OFF = раздел полностью пропускается циклом. Не путать с черным списком
  * (тот фильтрует только конкретных мужчин из списка).
+ * Фиолетовые переключатели в boundary-стиле.
  */
 const AccountSectionsToggle = ({ accountId }) => {
   const [sections, setSections] = useState(null);
@@ -67,17 +68,18 @@ const AccountSectionsToggle = ({ accountId }) => {
 
   return (
     <div className="mt-2 pt-2 border-t border-light-border dark:border-dark-border">
-      <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">
+      <div className="text-xs text-gray-500 dark:text-gray-400 mb-1.5">
         Разделы AI {error && <span className="text-red-500">({error})</span>}
       </div>
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1.5">
         {SECTIONS.map(({ key, label, hint }) => (
-          <label key={key} className="flex items-center justify-between gap-2" title={hint}>
+          <label key={key} className="flex items-center justify-between gap-2 cursor-pointer" title={hint}>
             <span className="text-xs text-gray-600 dark:text-gray-300">{label}</span>
-            <Toggle
+            <AiToggle
               enabled={!!sections[key]}
               onChange={() => handleToggle(key)}
               disabled={pending}
+              size="sm"
             />
           </label>
         ))}

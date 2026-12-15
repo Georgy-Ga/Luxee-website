@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import AccountItem from './AccountItem';
 
 /**
- * Список Luxee аккаунтов пользователя
+ * Список Luxee аккаунтов пользователя (админка)
  */
 const AccountsList = ({ accounts }) => {
   return (
