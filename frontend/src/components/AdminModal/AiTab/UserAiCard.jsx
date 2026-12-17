@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { Badge } from '../../ui';
+import { Badge, AiExpandButton } from '../../ui';
 import AccountToggleButton from './AccountToggleButton';
 import AccountAiSelfToggleAllButton from './AccountAiSelfToggleAllButton';
 import AccountsList from './AccountsList';
@@ -24,13 +24,11 @@ const UserAiCard = ({
         <div className="flex items-center gap-2 flex-1 min-w-0">
           {/* Кнопка раскрытия */}
           {hasAccounts && (
-            <button
+            <AiExpandButton
+              expanded={isExpanded}
               onClick={onToggleExpand}
-              className="w-6 h-6 flex items-center justify-center rounded-md text-gray-600 dark:text-gray-300 hover:text-purple dark:hover:text-accent-light hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors"
-              aria-label={isExpanded ? 'Свернуть' : 'Развернуть'}
-            >
-              {isExpanded ? '▼' : '▶'}
-            </button>
+              size="sm"
+            />
           )}
 
           {/* Email пользователя */}

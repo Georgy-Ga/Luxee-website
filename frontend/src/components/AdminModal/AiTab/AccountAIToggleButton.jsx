@@ -20,8 +20,8 @@ const AccountAIToggleButton = ({ accountId }) => {
       disabled={isDisabled}
       loading={isProcessing}
       size="sm"
-      activeText="✅ Вкл"
-      inactiveText="⚪ Выкл"
+      activeText="Вкл"
+      inactiveText="Выкл"
       activeTitle="AI включен админом. Нажмите чтобы выключить"
       inactiveTitle="AI выключен админом. Нажмите чтобы включить"
     />

@@ -13,3 +13,4 @@ export { default as Alert } from './Alert';
 export { default as AiToggle } from './AiToggle';
 export { default as AiButton } from './AiButton';
 export { default as AiCard } from './AiCard';
+export { default as AiExpandButton } from './AiExpandButton';

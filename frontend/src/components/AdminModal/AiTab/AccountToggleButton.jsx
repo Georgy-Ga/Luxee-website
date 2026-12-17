@@ -27,8 +27,8 @@ const AccountToggleButton = ({ userId }) => {
       disabled={isDisabled}
       loading={isProcessing}
       size="md"
-      activeText="✅ ВКЛ"
-      inactiveText="⚪ ВЫКЛ"
+      activeText="ВКЛ"
+      inactiveText="ВЫКЛ"
       activeTitle="Все аккаунты включены. Нажмите чтобы выключить все"
       inactiveTitle="Нажмите чтобы включить все аккаунты"
     />

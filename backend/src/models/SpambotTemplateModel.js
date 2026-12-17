@@ -8,7 +8,11 @@ const { Schema, model } = mongoose;
  * Один шаблон содержит две НЕЗАВИСИМЫЕ секции (chat / mail), каждую можно
  * заполнить отдельно или обе сразу. Каждая секция хранит собственные
  * глобальные настройки + список анкет с контентом (у chat — массив сообщений,
- * у mail — title/text/picturesNumber).
+ * у mail — title/text/picturesNumber) и индивидуальным чёрным списком
+ * (excludeIds — на каждую анкету свой, как в DistributionForm без шаблона).
+ * settings.excludeIds — ЛЕГАСИ-поле: раньше чёрный список был общим на секцию.
+ * Оно больше не используется при применении шаблона, но сохраняется для
+ * миграции старых шаблонов (фронтенд переносит его в анкеты при открытии).
  */
 
 // Глобальные настройки секции (тот же набор, что в DistributionForm)
@@ -28,11 +32,13 @@ const TemplateSettingsSchema = new Schema(
 );
 
 // Анкета в chat-секции: на одну анкету можно добавить НЕСКОЛЬКО сообщений
+// excludeIds — чёрный список ИМЕННО этой анкеты (как в DistributionForm без шаблона)
 const ChatTemplateProfileSchema = new Schema(
 	{
 		profileUid: { type: String, required: true },
 		profileName: { type: String },
 		avatar: { type: String },
+		excludeIds: { type: [Number], default: [] },
 		messages: [
 			{
 				text: { type: String, default: '' },
@@ -45,11 +51,13 @@ const ChatTemplateProfileSchema = new Schema(
 );
 
 // Анкета в mail-секции: title / text / picturesNumber
+// excludeIds — чёрный список ИМЕННО этой анкеты (как в DistributionForm без шаблона)
 const MailTemplateProfileSchema = new Schema(
 	{
 		profileUid: { type: String, required: true },
 		profileName: { type: String },
 		avatar: { type: String },
+		excludeIds: { type: [Number], default: [] },
 		title: { type: String, default: '' },
 		text: { type: String, default: '' },
 		picturesNumber: { type: [Number], default: [] },

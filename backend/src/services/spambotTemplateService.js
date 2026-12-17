@@ -416,6 +416,15 @@ class SpambotTemplateService {
 	// Вспомогательные методы нормализации и сборки конфигурации
 	// ============================================================
 
+	/**
+	 * Санитизация списка ID (чёрный список / конкретные пользователи):
+	 * только конечные положительные числа.
+	 */
+	_normalizeIdList(value) {
+		if (!Array.isArray(value)) return [];
+		return value.map(n => Number(n)).filter(n => Number.isFinite(n) && n > 0);
+	}
+
 	_normalizeSettings(settings, defaultLimit = MAX_CHAT_LIMIT) {
 		const s = settings && typeof settings === 'object' ? settings : {};
 
@@ -429,7 +438,9 @@ class SpambotTemplateService {
 			free: s.free ?? true,
 			onlyEmptyChat: s.onlyEmptyChat ?? false,
 			onlyNotEmptyChat: s.onlyNotEmptyChat ?? false,
-			excludeIds: Array.isArray(s.excludeIds) ? s.excludeIds : [],
+			// ЛЕГАСИ: раньше чёрный список был общим на всю секцию. Сохраняем для
+			// миграции старых шаблонов, при применении НЕ используется.
+			excludeIds: this._normalizeIdList(s.excludeIds),
 			specificUsers: Array.isArray(s.specificUsers) ? s.specificUsers : [],
 			limit,
 			filterUpdateLimit: s.filterUpdateLimit ?? 10,
@@ -446,6 +457,7 @@ class SpambotTemplateService {
 						profileUid: p.profileUid,
 						profileName: p.profileName || '',
 						avatar: p.avatar || '',
+						excludeIds: this._normalizeIdList(p.excludeIds),
 						messages: Array.isArray(p.messages)
 							? p.messages.map(m => ({
 									text: m.text || '',
@@ -466,6 +478,7 @@ class SpambotTemplateService {
 						profileUid: p.profileUid,
 						profileName: p.profileName || '',
 						avatar: p.avatar || '',
+						excludeIds: this._normalizeIdList(p.excludeIds),
 						title: p.title || '',
 						text: p.text || '',
 						picturesNumber: Array.isArray(p.picturesNumber)
@@ -498,7 +511,12 @@ class SpambotTemplateService {
 			messages: profile.messages
 				.filter(m => m.text && m.text.trim())
 				.map(m => ({ text: m.text.trim(), interval: Number(m.interval) || 0 })),
-			excludeIds: settings.excludeIds || [],
+			// Чёрный список — индивидуальный для каждой анкеты.
+			// Fallback на settings.excludeIds — совместимость со старыми шаблонами,
+			// где список был общим на секцию (если per-profile поле не передано вовсе).
+			excludeIds: Array.isArray(profile.excludeIds)
+				? profile.excludeIds
+				: settings.excludeIds || [],
 			specificUsers: settings.specificUsers || [],
 			limit: Number(settings.limit),
 			filterUpdateLimit: Number(settings.filterUpdateLimit) || 10,
@@ -520,7 +538,10 @@ class SpambotTemplateService {
 				text: profile.text,
 				picturesNumber: profile.picturesNumber || [],
 			},
-			excludeIds: settings.excludeIds || [],
+			// Чёрный список — индивидуальный для каждой анкеты (см. _buildChatConfig).
+			excludeIds: Array.isArray(profile.excludeIds)
+				? profile.excludeIds
+				: settings.excludeIds || [],
 			specificUsers: settings.specificUsers || [],
 			limit: Number(settings.limit),
 			filterUpdateLimit: Number(settings.filterUpdateLimit) || 10,

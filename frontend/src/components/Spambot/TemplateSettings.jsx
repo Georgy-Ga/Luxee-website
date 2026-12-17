@@ -4,8 +4,11 @@ import { useEffect, useRef, useState } from 'react';
  * Глобальные настройки секции шаблона (chat / mail).
  * Полное соответствие с настройками DistributionForm, но для шаблона.
  *
+ * ВАЖНО: чёрного списка (excludeIds) здесь НЕТ — он индивидуальный
+ * для каждой анкеты и задаётся в TemplateEditor (как в DistributionForm).
+ *
  * value — «resolved» настройки: { purchased, free, onlyEmptyChat, onlyNotEmptyChat,
- *   excludeIds: [], specificUsers: [], limit, filterUpdateLimit, maxTimeMinutes }
+ *   specificUsers: [], limit, filterUpdateLimit, maxTimeMinutes }
  * onChange — вызывается с новым resolved-объектом при любом изменении.
  */
 const TemplateSettings = ({ value = {}, onChange, maxLimit = 30 }) => {
@@ -23,9 +26,6 @@ const TemplateSettings = ({ value = {}, onChange, maxLimit = 30 }) => {
 	const [userType, setUserType] = useState(() => deriveUserType(value));
 	const [specificUsers, setSpecificUsers] = useState(() =>
 		Array.isArray(value.specificUsers) ? value.specificUsers.join(', ') : '',
-	);
-	const [excludeIds, setExcludeIds] = useState(() =>
-		Array.isArray(value.excludeIds) ? value.excludeIds.join(', ') : '',
 	);
 	const [limit, setLimit] = useState(
 		value.limit != null ? value.limit : maxLimit,
@@ -80,7 +80,6 @@ const TemplateSettings = ({ value = {}, onChange, maxLimit = 30 }) => {
 			free,
 			onlyEmptyChat,
 			onlyNotEmptyChat,
-			excludeIds: parseIds(excludeIds),
 			specificUsers: specificUsersArray,
 			limit: parseInt(limit, 10) || 1,
 			filterUpdateLimit: parseInt(filterUpdateLimit, 10) || 10,
@@ -91,7 +90,6 @@ const TemplateSettings = ({ value = {}, onChange, maxLimit = 30 }) => {
 		chatCondition,
 		userType,
 		specificUsers,
-		excludeIds,
 		limit,
 		filterUpdateLimit,
 		maxTimeMinutes,
@@ -101,7 +99,6 @@ const TemplateSettings = ({ value = {}, onChange, maxLimit = 30 }) => {
 		'w-full px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white dark:bg-dark-bg text-gray-900 dark:text-white text-sm';
 
 	const labelClass = 'block text-sm font-medium text-gray-900 dark:text-white mb-2';
-	const hintClass = 'text-xs text-gray-500 dark:text-gray-400 mt-1';
 	const radioWrapClass = 'flex items-center gap-2 cursor-pointer';
 	const radioLabelClass = 'text-sm text-gray-700 dark:text-gray-300';
 
@@ -211,19 +208,6 @@ const TemplateSettings = ({ value = {}, onChange, maxLimit = 30 }) => {
 						/>
 					</div>
 				)}
-			</div>
-
-			{/* Исключения */}
-			<div>
-				<label className={labelClass}>Исключать по ID (через запятую):</label>
-				<textarea
-					value={excludeIds}
-					onChange={e => setExcludeIds(e.target.value)}
-					placeholder="100, 200, 300"
-					rows={2}
-					className={inputClass}
-				/>
-				<p className={hintClass}>ID пользователей которых нужно исключить из рассылки</p>
 			</div>
 
 			{/* Лимиты */}

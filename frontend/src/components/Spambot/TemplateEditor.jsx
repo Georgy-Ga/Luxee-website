@@ -178,6 +178,16 @@ const TemplateEditor = ({ account, templateId = null, onClose, onSaved, onApplie
 					(tpl?.mail?.profiles || []).map(p => [String(p.profileUid), p]),
 				);
 
+				// ЛЕГАСИ-миграция: раньше чёрный список был общим на всю секцию
+				// (settings.excludeIds). Переносим его в каждую анкету как стартовое
+				// значение, если у анкеты ещё нет собственного списка.
+				const globalChatExcludeIds = Array.isArray(tpl?.chat?.settings?.excludeIds)
+					? tpl.chat.settings.excludeIds.join(', ')
+					: '';
+				const globalMailExcludeIds = Array.isArray(tpl?.mail?.settings?.excludeIds)
+					? tpl.mail.settings.excludeIds.join(', ')
+					: '';
+
 				const buildChatProfiles = (loadedProfiles || []).map(p => {
 					const existing = chatByUid.get(String(p.uid));
 					return {
@@ -185,6 +195,10 @@ const TemplateEditor = ({ account, templateId = null, onClose, onSaved, onApplie
 						profileName: existing?.profileName || p.name || 'Без имени',
 						avatar: existing?.avatar || p.image_url || '',
 						limits: p.limits || null,
+						excludeIds:
+							Array.isArray(existing?.excludeIds) && existing.excludeIds.length > 0
+								? existing.excludeIds.join(', ')
+								: globalChatExcludeIds,
 						messages:
 							existing?.messages?.length > 0
 								? existing.messages.map(m => ({
@@ -205,6 +219,10 @@ const TemplateEditor = ({ account, templateId = null, onClose, onSaved, onApplie
 						profileName: existing?.profileName || p.name || 'Без имени',
 						avatar: existing?.avatar || p.image_url || '',
 						limits: p.limits || null,
+						excludeIds:
+							Array.isArray(existing?.excludeIds) && existing.excludeIds.length > 0
+								? existing.excludeIds.join(', ')
+								: globalMailExcludeIds,
 						title: existing?.title || '',
 						text: existing?.text || '',
 						picturesNumber: pics.join(', '),
@@ -230,6 +248,12 @@ const TemplateEditor = ({ account, templateId = null, onClose, onSaved, onApplie
 	}, [account?._id, templateId, isAdmin]);
 
 	// ===== CHAT helpers =====
+	const updateChatProfile = (uid, field, value) => {
+		setChatProfiles(prev =>
+			prev.map(p => (p.profileUid === uid ? { ...p, [field]: value } : p)),
+		);
+	};
+
 	const updateChatMessage = (uid, index, field, value) => {
 		setChatProfiles(prev =>
 			prev.map(p => {
@@ -269,7 +293,9 @@ const TemplateEditor = ({ account, templateId = null, onClose, onSaved, onApplie
 		);
 	};
 
-	const parsePictures = str => {
+	// Парсинг строки с ID в массив положительных чисел ("100, 200" -> [100, 200]).
+	// Используется и для чёрных списков (excludeIds), и для номеров картинок.
+	const parseIds = str => {
 		if (!str || !str.trim()) return [];
 		return str
 			.split(',')
@@ -285,6 +311,8 @@ const TemplateEditor = ({ account, templateId = null, onClose, onSaved, onApplie
 				profileUid: p.profileUid,
 				profileName: p.profileName,
 				avatar: p.avatar,
+				// Чёрный список ИМЕННО этой анкеты
+				excludeIds: parseIds(p.excludeIds),
 				messages: p.messages.map(m => ({
 					text: m.text,
 					interval: parseInt(m.interval, 10) || 0,
@@ -297,9 +325,11 @@ const TemplateEditor = ({ account, templateId = null, onClose, onSaved, onApplie
 				profileUid: p.profileUid,
 				profileName: p.profileName,
 				avatar: p.avatar,
+				// Чёрный список ИМЕННО этой анкеты
+				excludeIds: parseIds(p.excludeIds),
 				title: p.title,
 				text: p.text,
-				picturesNumber: parsePictures(p.picturesNumber),
+				picturesNumber: parseIds(p.picturesNumber),
 			})),
 		},
 	});
@@ -456,6 +486,24 @@ const TemplateEditor = ({ account, templateId = null, onClose, onSaved, onApplie
 												</div>
 											))}
 										</div>
+										{/* Чёрный список ИМЕННО этой анкеты */}
+										<div className="mt-3">
+											<label className={labelClass}>
+												Исключать по ID (через запятую):
+											</label>
+											<textarea
+												value={profile.excludeIds}
+												onChange={e =>
+													updateChatProfile(profile.profileUid, 'excludeIds', e.target.value)
+												}
+												placeholder="100, 200, 300"
+												rows={2}
+												className={inputClass}
+											/>
+											<p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+												ID пользователей которых нужно исключить из рассылки этой анкеты
+											</p>
+										</div>
 										<button
 											type="button"
 											onClick={() => addChatMessage(profile.profileUid)}
@@ -521,6 +569,24 @@ const TemplateEditor = ({ account, templateId = null, onClose, onSaved, onApplie
 												placeholder="Картинки: 1, 2, 3"
 												className={inputClass}
 											/>
+											{/* Чёрный список ИМЕННО этой анкеты */}
+											<div>
+												<label className={labelClass}>
+													Исключать по ID (через запятую):
+												</label>
+												<textarea
+													value={profile.excludeIds}
+													onChange={e =>
+														updateMail(profile.profileUid, 'excludeIds', e.target.value)
+													}
+													placeholder="100, 200, 300"
+													rows={2}
+													className={inputClass}
+												/>
+												<p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+													ID пользователей которых нужно исключить из рассылки этой анкеты
+												</p>
+											</div>
 										</div>
 									</div>
 								))}
