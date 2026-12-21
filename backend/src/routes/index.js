@@ -5,6 +5,7 @@ import AiController from '../controllers/aiController.js';
 import AiManagementController from '../controllers/aiManagementController/index.js';
 import AiAutoResponseController from '../controllers/aiAutoResponseController.js';
 import AiScheduleController from '../controllers/aiScheduleController.js';
+import AiTotalController from '../controllers/aiTotalController.js';
 import LuxeeController from '../controllers/luxeeController.js';
 import authMiddleware from '../middleware/authMiddleware.js';
 import roleMiddleware from '../middleware/roleMiddleware.js';
@@ -309,6 +310,11 @@ router.delete(
 	roleMiddleware('admin'),
 	AiScheduleController.resetSchedule,
 );
+
+// AI Total — закрытая статистика расходов/токенов/доставок (только по прямому URL)
+router.get('/ai-total/data', authMiddleware, AiTotalController.getData);
+router.get('/ai-total/deliveries', authMiddleware, AiTotalController.getDeliveries);
+router.get('/ai-total/balance', authMiddleware, AiTotalController.getBalance);
 
 // Spambot routes
 router.use('/spambot', spambotRoutes);

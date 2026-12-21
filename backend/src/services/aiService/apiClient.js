@@ -2,6 +2,7 @@
 
 import axios from 'axios';
 import { vlog } from '../verbose.js';
+import aiUsageTracker from '../aiUsageTracker.js';
 import { AI_API_KEY, AI_API_URL, AI_MODEL, AI_PROVIDER } from './config.js';
 
 // TEMP (NVIDIA stalls, 2026-09): таймаут поднят 45→60с. Вернуть 30000 при
@@ -54,8 +55,10 @@ const postToAI = async requestBody => {
 		}
 		let lastError = null;
 		for (let attempt = 0; attempt <= 1; attempt++) {
+			const callStartedAt = new Date();
+			const callStartMs = Date.now();
 			try {
-				return await axios.post(
+				const response = await axios.post(
 					`${AI_API_URL}/chat/completions`,
 					requestBody,
 					{
@@ -66,8 +69,27 @@ const postToAI = async requestBody => {
 						timeout: AI_REQUEST_TIMEOUT_MS,
 					},
 				);
+				// Учёт фактического вызова провайдера (токены/стоимость/статус списания)
+				aiUsageTracker.recordProviderCall({
+					startedAt: callStartedAt,
+					durationMs: Date.now() - callStartMs,
+					httpStatus: response.status,
+					finishReason: response.data?.choices?.[0]?.finish_reason || null,
+					usage: response.data?.usage || null,
+				}).catch(() => {});
+				return response;
 			} catch (e) {
 				lastError = e;
+				// Учёт неудачного вызова (402/таймаут/сеть и т.д.)
+				aiUsageTracker.recordProviderCall({
+					startedAt: callStartedAt,
+					durationMs: Date.now() - callStartMs,
+					httpStatus: e.response?.status || null,
+					finishReason: e.response?.data?.choices?.[0]?.finish_reason || null,
+					usage: e.response?.data?.usage || null,
+					errorCode: e.code || null,
+					errorMessage: e.message,
+				}).catch(() => {});
 				if (attempt === 0 && isTimeoutLikeError(e)) {
 					console.log('  ⏳ AI network timeout, single bounded retry in 5s...');
 					await sleep(5000);

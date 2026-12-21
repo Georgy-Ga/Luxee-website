@@ -690,6 +690,7 @@ const processSingleChat = async ({
 			? `${history.lastMessage.messageType}:${String(history.lastMessage.text || '').slice(0, 120)}`
 			: 'first-message';
 		let replyText = null;
+		let generationAttemptId = null;
 		const cachedReply = getPendingReply(chat.chatId, manKey);
 		if (cachedReply) {
 			utils.log('Chat Processor', `♻️  Reusing generated reply (no new AI call)`);
@@ -730,8 +731,14 @@ const processSingleChat = async ({
 				isContinuationFromHer,
 				lastMessagesFromHerCount,
 				lastMessageAuthor,
+				trace: {
+					category: isCatchUp ? 'catch_up' : 'chat',
+					chatId: chat.chatId,
+					trigger: messageType,
+				},
 			});
 			replyText = genResult.response;
+			generationAttemptId = genResult.attemptId || null;
 			storePendingReply(chat.chatId, manKey, replyText);
 		}
 
@@ -813,6 +820,10 @@ const processSingleChat = async ({
 			profileUid: profile.uid,
 			chatId: chat.chatId,
 			message: replyText,
+			trace: {
+				generationAttemptId,
+				category: isCatchUp ? 'catch_up' : 'chat',
+			},
 		});
 
 		// ========== ПРОВЕРКА РЕЗУЛЬТАТА ==========

@@ -9,6 +9,7 @@ const AI_DEBUG_MODE = false;
 
 import aiManagementService from './aiManagementService/index.js';
 import aiService from './aiService/index.js';
+import aiUsageTracker from './aiUsageTracker.js';
 import aiBrowserContextService from './browser/aiBrowserContextService.js';
 import pageHelpers from './browser/pageHelpers.js';
 import chatMessagesExtractorService from './luxeeApi/chatMessagesExtractorService.js';
@@ -96,50 +97,71 @@ const aiResponseService = {
 		profileName = '',
 		manName = '',
 		activityCenterData = null,
+		trace = null,
 	}) => {
-		try {
-			console.log('[AI Response Service] Generating response...');
-			console.log('[AI Response Service] User:', userId, 'Account:', accountId);
+		// Ядро генерации (логика не меняется) - трекер только оборачивает его.
+		const runCore = async () => {
+			try {
+				console.log('[AI Response Service] Generating response...');
+				console.log('[AI Response Service] User:', userId, 'Account:', accountId);
 
-			// 1. Проверяем может ли пользователь использовать AI
-			const canUserUse = await aiManagementService.canUserUseAi(userId);
-			if (!canUserUse) {
-				throw new Error('AI disabled for user');
+				// 1. Проверяем может ли пользователь использовать AI
+				const canUserUse = await aiManagementService.canUserUseAi(userId);
+				if (!canUserUse) {
+					throw new Error('AI disabled for user');
+				}
+
+				// 2. Проверяем может ли аккаунт использовать AI
+				const canAccountUse = await aiManagementService.canAccountUseAi(
+					userId,
+					accountId,
+				);
+				if (!canAccountUse) {
+					throw new Error('AI disabled for account');
+				}
+
+				console.log(
+					'[AI Response Service] AI checks passed, generating response...',
+				);
+
+			// 3. Генерируем ответ через aiService с историей
+			const response = await aiService.generateResponse({
+				profile,
+				manMessage,
+				messageType,
+				conversationHistory,
+				formattedHistory,
+				typeInstructions,
+				profileName,
+				manName,
+				activityCenterData,
+			});
+
+				console.log('[AI Response Service] Response generated successfully');
+
+				return response;
+			} catch (error) {
+				console.error('[AI Response Service] Error generating response:', error);
+				throw error;
 			}
+		};
 
-			// 2. Проверяем может ли аккаунт использовать AI
-			const canAccountUse = await aiManagementService.canAccountUseAi(
+		// Учёт попытки генерации (категория: chat | catch_up | activity_center | test).
+		// Трекер НЕ меняет логику и результат - только добавляет attemptId.
+		if (!aiUsageTracker.TRACKING_ENABLED) {
+			return runCore();
+		}
+		return aiUsageTracker.trackGeneration(
+			{
 				userId,
 				accountId,
-			);
-			if (!canAccountUse) {
-				throw new Error('AI disabled for account');
-			}
-
-			console.log(
-				'[AI Response Service] AI checks passed, generating response...',
-			);
-
-		// 3. Генерируем ответ через aiService с историей
-		const response = await aiService.generateResponse({
-			profile,
-			manMessage,
-			messageType,
-			conversationHistory,
-			formattedHistory,
-			typeInstructions,
-			profileName,
-			manName,
-			activityCenterData,
-		});
-
-			console.log('[AI Response Service] Response generated successfully');
-
-			return response;
-		} catch (error) {
-			console.error('[AI Response Service] Error generating response:', error);
-			throw error;
-		}
+				profileUid: profile?.uid ?? null,
+				chatId: trace?.chatId || null,
+				category: trace?.category || 'chat',
+				trigger: trace?.trigger || null,
+			},
+			runCore,
+		);
 	},
 
 	/**
@@ -360,7 +382,14 @@ const aiResponseService = {
 		}
 	},
 
-	sendResponse: async ({ userId, accountId, profileUid, chatId, message }) => {
+	sendResponse: async ({ userId, accountId, profileUid, chatId, message, trace = null }) => {
+		let deliveryId = null;
+		let deliveryFinished = false;
+		const finishDeliveryOnce = async (status, opts = {}) => {
+			if (!deliveryId || deliveryFinished) return;
+			deliveryFinished = true;
+			await aiUsageTracker.finishDelivery(deliveryId, { status, ...opts });
+		};
 		try {
 			console.log('[AI Response Service] Sending AI response...');
 			console.log('[AI Response Service] Chat:', chatId);
@@ -371,6 +400,17 @@ const aiResponseService = {
 				throw new Error('AI Message is empty — refusing to send, will regenerate');
 			}
 
+			// Трекинг доставки (не влияет на отправку; при ошибке записи просто лог)
+			deliveryId = await aiUsageTracker.startDelivery({
+				generationAttemptId: trace?.generationAttemptId || null,
+				category: trace?.category || 'chat',
+				userId,
+				accountId,
+				profileUid,
+				chatId,
+				responseChars: String(message).length,
+			});
+
 			// 1. Проверяем может ли использоваться AI (перед отправкой)
 			const canUse = await aiManagementService.canAccountUseAi(
 				userId,
@@ -378,6 +418,9 @@ const aiResponseService = {
 			);
 			if (!canUse) {
 				console.log('[AI Response Service] AI was disabled, cancelling send');
+				await finishDeliveryOnce('cancelled', {
+					errorMessage: 'AI disabled before send',
+				});
 				throw new Error('AI disabled before send');
 			}
 
@@ -420,6 +463,9 @@ const aiResponseService = {
 					success: true,
 					message: 'DEBUG MODE: Send skipped',
 				};
+				await finishDeliveryOnce('cancelled', {
+					errorMessage: 'AI_DEBUG_MODE: send blocked',
+				});
 			} else {
 				// ========== PRODUCTION MODE: РЕАЛЬНАЯ ОТПРАВКА С ПРОВЕРКОЙ ДОСТАВКИ ==========
 				vlog('[AI Response Service] 📤 Starting message send with delivery verification...');
@@ -764,9 +810,26 @@ const aiResponseService = {
 					// Проверяем результат
 					if (result.success && result.delivered) {
 						console.log(`[AI Response Service] ✅ Message delivered on attempt ${sendAttempt} (verified by: ${result.verifiedBy || 'history_match'})`);
+						aiUsageTracker.recordDeliveryTry(deliveryId, {
+							n: sendAttempt,
+							method: result.verifiedBy || 'history',
+							success: true,
+							delivered: true,
+							verifiedBy: result.verifiedBy || null,
+						}).catch(() => {});
 						messageSent = true;
 						break;
 					}
+
+					// Фиксируем неудачную внутреннюю попытку доставки
+					aiUsageTracker.recordDeliveryTry(deliveryId, {
+						n: sendAttempt,
+						method: 'send',
+						success: !!result?.success,
+						delivered: false,
+						verifiedBy: result?.verifiedBy || null,
+						error: result?.error || 'not delivered',
+					}).catch(() => {});
 
 					// Если не доставлено и есть ещё попытки
 					if (sendAttempt < MAX_SEND_ATTEMPTS) {
@@ -793,6 +856,10 @@ const aiResponseService = {
 				console.log('[AI Response Service] ✅ AI message sent and delivered successfully');
 			}
 
+			await finishDeliveryOnce('delivered', {
+				deliveredAt: new Date(),
+			});
+
 			return {
 				success: true,
 				chatId,
@@ -802,6 +869,10 @@ const aiResponseService = {
 			};
 		} catch (error) {
 			console.error('[AI Response Service] Error sending AI response:', error);
+			await finishDeliveryOnce(
+				error?.message?.includes('AI disabled') ? 'cancelled' : 'failed',
+				{ errorMessage: error?.message || 'unknown error' },
+			);
 			throw error;
 		}
 	},

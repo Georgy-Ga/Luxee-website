@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>AI Total</title>
+<style>
+:root {
+	--bg: #0b1220;
+	--panel: #121a2b;
+	--panel-2: #17223a;
+	--border: #24314d;
+	--text: #e6edf7;
+	--muted: #8b98b0;
+	--accent: #4f8cff;
+	--green: #2ecc71;
+	--red: #ff5c5c;
+	--amber: #f5b041;
+	--gray: #7d8aa3;
+	--blue: #58a6ff;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+	background: var(--bg);
+	color: var(--text);
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	font-size: 14px;
+	line-height: 1.45;
+}
+.hidden { display: none !important; }
+.wrap { max-width: 1720px; margin: 0 auto; padding: 18px 20px 60px; }
+.boot {
+	min-height: 100vh; display: flex; align-items: center; justify-content: center;
+	color: var(--muted); font-size: 15px;
+}
+/* ---------- login ---------- */
+.login-wrap {
+	min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.login-card {
+	width: 100%; max-width: 380px; background: var(--panel);
+	border: 1px solid var(--border); border-radius: 14px; padding: 26px 24px;
+	box-shadow: 0 18px 50px rgba(0,0,0,.35);
+}
+.login-card h1 { margin: 0 0 4px; font-size: 20px; }
+.login-card p { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+.field { margin-bottom: 12px; }
+.field label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; }
+.field input {
+	width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+	background: #0d1526; color: var(--text); font-size: 14px; outline: none;
+}
+.field input:focus { border-color: var(--accent); }
+.btn {
+	display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+	padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
+	background: var(--panel-2); color: var(--text); font-size: 13px; cursor: pointer;
+	transition: background .15s, border-color .15s, opacity .15s;
+}
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover:not(:disabled) { background: #6b9dff; }
+.btn.wide { width: 100%; padding: 11px 14px; font-size: 14px; }
+.login-error {
+	margin-top: 12px; padding: 9px 11px; border-radius: 8px;
+	background: rgba(255,92,92,.12); border: 1px solid rgba(255,92,92,.4);
+	color: #ffb3b3; font-size: 13px;
+}
+/* ---------- header ---------- */
+.header {
+	display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+	gap: 12px; margin-bottom: 16px;
+}
+.header h1 { margin: 0; font-size: 21px; letter-spacing: .2px; }
+.header .sub { color: var(--muted); font-size: 12px; margin-top: 3px; }
+.header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.meta-line { color: var(--muted); font-size: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.badge-live {
+	display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px;
+	background: rgba(46,204,113,.12); border: 1px solid rgba(46,204,113,.35); color: #9ef0c0; font-size: 12px;
+}
+.badge-live.warn { background: rgba(245,176,65,.12); border-color: rgba(245,176,65,.4); color: #f7ce8a; }
+/* ---------- panels ---------- */
+.panel {
+	background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+	padding: 14px 16px; margin-bottom: 16px;
+}
+.panel h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.panel h2 .hint { color: var(--muted); font-size: 12px; font-weight: 400; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-start; }
+.filter-group { display: flex; flex-direction: column; gap: 6px; }
+.filter-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.seg-btn, .chip {
+	border: 1px solid var(--border); background: #0f182b; color: var(--muted);
+	padding: 6px 11px; border-radius: 999px; font-size: 12.5px; cursor: pointer;
+	white-space: nowrap; transition: all .15s;
+}
+.seg-btn:hover, .chip:hover { color: var(--text); border-color: #3a4d75; }
+.seg-btn { border-radius: 8px; }
+.seg-btn.active, .chip.active {
+	background: rgba(79,140,255,.18); border-color: var(--accent); color: #cfe0ff;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 6px; max-width: 760px; }
+.custom-range { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.custom-range input[type="datetime-local"] {
+	background: #0f182b; color: var(--text); border: 1px solid var(--border);
+	border-radius: 8px; padding: 6px 8px; font-size: 12.5px; color-scheme: dark;
+}
+.filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.check-line { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+.error-banner {
+	margin-bottom: 14px; padding: 10px 13px; border-radius: 9px;
+	background: rgba(255,92,92,.12); border: 1px solid rgba(255,92,92,.45); color: #ffb3b3; font-size: 13px;
+}
+/* ---------- cards ---------- */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.card {
+	background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+	padding: 13px 15px; min-width: 0;
+}
+.card .label { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .45px; margin-bottom: 6px; }
+.card .value { font-size: 23px; font-weight: 650; line-height: 1.15; word-break: break-word; font-variant-numeric: tabular-nums; }
+.card .value.small { font-size: 18px; }
+.card .sub { color: var(--muted); font-size: 12px; margin-top: 7px; line-height: 1.45; word-break: break-word; }
+.card.accent .value { color: #cfe0ff; }
+.card.green .value { color: #8cebb4; }
+.card.red .value { color: #ff9c9c; }
+.card.amber .value { color: #f7ce8a; }
+.card.gray .value { color: #c5cfdf; }
+/* ---------- tables ---------- */
+.table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid rgba(36,49,77,.7); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .35px; background: #0f182b; position: sticky; top: 0; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.nowrap { white-space: nowrap; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; }
+.muted { color: var(--muted); }
+.small { font-size: 11.5px; }
+.empty-cell { text-align: center; color: var(--muted); padding: 22px !important; }
+/* ---------- pills ---------- */
+.pill {
+	display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px;
+	border: 1px solid var(--border); background: #0f182b; color: var(--muted); white-space: nowrap;
+}
+.pill.green { color: #8cebb4; border-color: rgba(46,204,113,.45); background: rgba(46,204,113,.12); }
+.pill.red { color: #ff9c9c; border-color: rgba(255,92,92,.45); background: rgba(255,92,92,.12); }
+.pill.amber { color: #f7ce8a; border-color: rgba(245,176,65,.45); background: rgba(245,176,65,.12); }
+.pill.blue { color: #a9cbff; border-color: rgba(79,140,255,.45); background: rgba(79,140,255,.14); }
+.pill.gray { color: #c5cfdf; border-color: #3a4867; background: #17223a; }
+/* ---------- chart ---------- */
+.chart-panel { position: relative; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 8px; color: var(--muted); font-size: 12px; }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.chart-wrapper { width: 100%; overflow: hidden; }
+#chart { display: block; max-width: 100%; }
+.chart-empty { color: var(--muted); text-align: center; padding: 60px 0; }
+/* ---------- pager ---------- */
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; color: var(--muted); font-size: 12.5px; }
+.pager-actions { display: inline-flex; gap: 8px; }
+/* ---------- expandable rows ---------- */
+tr.gen-row { cursor: pointer; }
+tr.gen-row:hover td { background: rgba(79,140,255,.06); }
+tr.gen-row td:first-child::before { content: "▸"; display: inline-block; margin-right: 6px; color: var(--muted); }
+tr.gen-row.expanded td:first-child::before { content: "▾"; }
+tr.gen-detail td { background: #0d1526; padding: 10px 14px 14px; }
+.detail-title { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+/* ---------- balance ---------- */
+.balance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.balance-box { background: #0f182b; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.balance-box .label { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .45px; margin-bottom: 5px; }
+.balance-box .value { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.balance-box .sub { color: var(--muted); font-size: 12px; margin-top: 5px; }
+.note { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+.two-col { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 1280px) {
+	.two-col { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 720px) {
+	.wrap { padding: 12px 10px 40px; }
+	.card .value { font-size: 20px; }
+}
+</style>
+</head>
+<body>
+
+<div id="bootView" class="boot">Проверка авторизации…</div>
+
+<div id="loginView" class="login-wrap hidden">
+	<div class="login-card">
+		<h1>AI Total</h1>
+		<p>Закрытая статистика AI-расходов. Войдите под своей учётной записью.</p>
+		<form id="loginForm" autocomplete="on">
+			<div class="field">
+				<label for="loginEmail">Email</label>
+				<input id="loginEmail" name="email" type="email" required autocomplete="username" spellcheck="false">
+			</div>
+			<div class="field">
+				<label for="loginPassword">Пароль</label>
+				<input id="loginPassword" name="password" type="password" required autocomplete="current-password">
+			</div>
+			<button id="loginSubmit" class="btn primary wide" type="submit">Войти</button>
+		</form>
+		<div id="loginError" class="login-error hidden"></div>
+	</div>
+</div>
+
+<div id="appView" class="wrap hidden">
+	<div class="header">
+		<div>
+			<h1>AI Total</h1>
+			<div class="sub" id="headerSub">Учёт AI-запросов, токенов, расходов и доставок</div>
+		</div>
+		<div class="header-actions">
+			<div class="meta-line">
+				<span id="lastUpdated">—</span>
+				<span id="userMeta"></span>
+				<span id="trackingBadge" class="badge-live">—</span>
+			</div>
+			<button id="refreshBtn" class="btn" type="button">Обновить</button>
+			<button id="logoutBtn" class="btn" type="button">Выйти</button>
+		</div>
+	</div>
+
+	<div id="errorBanner" class="error-banner hidden"></div>
+
+	<div class="panel">
+		<h2>Фильтры <span class="hint" id="rangeHint"></span></h2>
+		<div class="filter-row">
+			<div class="filter-group">
+				<span class="filter-label">Период</span>
+				<div class="seg" id="presetSeg">
+					<button type="button" class="seg-btn active" data-preset="today">Сегодня</button>
+					<button type="button" class="seg-btn" data-preset="yesterday">Вчера</button>
+					<button type="button" class="seg-btn" data-preset="3d">3 дня</button>
+					<button type="button" class="seg-btn" data-preset="week">Неделя</button>
+					<button type="button" class="seg-btn" data-preset="month">Месяц / 30 дней</button>
+					<button type="button" class="seg-btn" data-preset="custom">Произвольный</button>
+				</div>
+				<div class="custom-range hidden" id="customRange">
+					<input id="customFrom" type="datetime-local" aria-label="Начало периода">
+					<span class="muted">—</span>
+					<input id="customTo" type="datetime-local" aria-label="Конец периода">
+					<button id="customApply" class="btn" type="button">Применить</button>
+				</div>
+			</div>
+
+			<div class="filter-group">
+				<span class="filter-label">Категории</span>
+				<div class="chips" id="categoryChips">
+					<button type="button" class="chip" data-group="category" data-value="chat">Чаты</button>
+					<button type="button" class="chip" data-group="category" data-value="catch_up">Catch Up</button>
+					<button type="button" class="chip" data-group="category" data-value="activity_center">Activity Center</button>
+					<button type="button" class="chip" data-group="category" data-value="test">Тест</button>
+					<button type="button" class="chip" data-group="category" data-value="other">Другое</button>
+				</div>
+			</div>
+
+			<div class="filter-group">
+				<span class="filter-label">Списание</span>
+				<div class="chips" id="billingChips">
+					<button type="button" class="chip" data-group="billing" data-value="spent">Точно списали</button>
+					<button type="button" class="chip" data-group="billing" data-value="not_spent">Точно не списали</button>
+					<button type="button" class="chip" data-group="billing" data-value="possible">Под вопросом</button>
+				</div>
+			</div>
+
+			<div class="filter-group">
+				<span class="filter-label">Статус генерации</span>
+				<div class="chips" id="statusChips">
+					<button type="button" class="chip" data-group="status" data-value="success">Успех</button>
+					<button type="button" class="chip" data-group="status" data-value="error">Неудача</button>
+					<button type="button" class="chip" data-group="status" data-value="in_progress">В процессе</button>
+					<button type="button" class="chip" data-group="status" data-value="cancelled">Отменено</button>
+				</div>
+			</div>
+
+			<div class="filter-group">
+				<span class="filter-label">Статус доставки</span>
+				<div class="chips" id="deliveryChips">
+					<button type="button" class="chip" data-group="deliveryStatus" data-value="delivered">Доставлено</button>
+					<button type="button" class="chip" data-group="deliveryStatus" data-value="not_delivered">Не доставлено</button>
+					<button type="button" class="chip" data-group="deliveryStatus" data-value="cancelled">Отменено</button>
+					<button type="button" class="chip" data-group="deliveryStatus" data-value="unknown">Неизвестно</button>
+					<button type="button" class="chip" data-group="deliveryStatus" data-value="in_progress">В процессе</button>
+				</div>
+			</div>
+		</div>
+
+		<div class="filter-actions">
+			<button id="resetFilters" class="btn" type="button">Сбросить фильтры</button>
+			<label class="check-line"><input id="autoRefresh" type="checkbox" checked> Автообновление (60 сек)</label>
+			<span class="muted small" id="loadingState"></span>
+		</div>
+	</div>
+
+	<div id="cards" class="cards"></div>
+
+	<div class="panel">
+		<h2>Списание по фактическим вызовам DeepSeek <span class="hint">стоимость считается по usage и тарифам DeepSeek; «под вопросом» не входит в точную сумму</span></h2>
+		<div class="table-wrap">
+			<table id="billingTable">
+				<thead>
+					<tr>
+						<th>Статус списания</th>
+						<th class="num">Вызовов</th>
+						<th class="num">Prompt</th>
+						<th class="num">Cached</th>
+						<th class="num">Completion</th>
+						<th class="num">Reasoning</th>
+						<th class="num">Total токенов</th>
+						<th class="num">Стоимость</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+	</div>
+
+	<div class="panel chart-panel">
+		<h2>Динамика за период <span class="hint" id="chartHint"></span></h2>
+		<div class="chart-legend">
+			<span class="legend-item"><span class="legend-swatch" style="background:#2ecc71"></span>Успешные генерации</span>
+			<span class="legend-item"><span class="legend-swatch" style="background:#ff5c5c"></span>Неудачные генерации</span>
+			<span class="legend-item"><span class="legend-swatch" style="background:#4b5d7a"></span>Прочие генерации</span>
+			<span class="legend-item"><span class="legend-swatch" style="background:#4f8cff"></span>Точная стоимость, $ (правая ось)</span>
+		</div>
+		<div class="chart-wrapper">
+			<canvas id="chart"></canvas>
+			<div id="chartEmpty" class="chart-empty hidden">Нет данных за выбранный период</div>
+		</div>
+	</div>
+
+	<div class="panel">
+		<h2>Разбивка по категориям</h2>
+		<div class="table-wrap">
+			<table id="categoryTable">
+				<thead>
+					<tr>
+						<th>Категория</th>
+						<th class="num">Генераций</th>
+						<th class="num">Запросов</th>
+						<th class="num">Prompt</th>
+						<th class="num">Cached</th>
+						<th class="num">Completion</th>
+						<th class="num">Reasoning</th>
+						<th class="num">Всего токенов</th>
+						<th class="num">Точно списано</th>
+						<th class="num">Списание</th>
+						<th class="num">Успехи / неудачи</th>
+						<th class="num">Доставки</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+	</div>
+
+	<div class="panel">
+		<h2>Генерации <span class="hint">нажмите на строку, чтобы увидеть отдельные HTTP-вызовы DeepSeek</span></h2>
+		<div class="table-wrap">
+			<table id="genTable">
+				<thead>
+					<tr>
+						<th>Время</th>
+						<th>Категория</th>
+						<th>ID генерации</th>
+						<th>Пользователь ID</th>
+						<th>Аккаунт ID</th>
+						<th>Профиль / чат</th>
+						<th>Генерация</th>
+						<th>Списание</th>
+						<th>Доставка</th>
+						<th class="num">Вызовы</th>
+						<th class="num">Токены (p / cached / comp / reason / total)</th>
+						<th class="num">Стоимость</th>
+						<th class="num">Длительность</th>
+						<th>Ошибка</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+		<div class="pager">
+			<span id="genInfo">—</span>
+			<div class="pager-actions">
+				<button id="genPrev" class="btn" type="button" disabled>← Назад</button>
+				<button id="genNext" class="btn" type="button" disabled>Вперёд →</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="panel">
+		<h2>Доставки сообщений <span class="hint">сколько раз пробовали отправить, что доставлено, а что нет</span></h2>
+		<div id="deliveryChipsSummary" class="chips" style="margin-bottom:12px"></div>
+		<div class="table-wrap" style="margin-bottom:16px">
+			<table id="delCategoryTable">
+				<thead>
+					<tr>
+						<th>Категория</th>
+						<th class="num">Отправок</th>
+						<th class="num">Попыток</th>
+						<th class="num">Доставлено</th>
+						<th class="num">Не доставлено</th>
+						<th class="num">Отменено</th>
+						<th class="num">В процессе</th>
+						<th class="num">Неизвестно</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+		<div class="table-wrap">
+			<table id="deliveryTable">
+				<thead>
+					<tr>
+						<th>Время</th>
+						<th>Категория</th>
+						<th>ID доставки</th>
+						<th>ID генерации</th>
+						<th>Пользователь ID</th>
+						<th>Аккаунт ID</th>
+						<th>Чат / профиль</th>
+						<th>Статус</th>
+						<th class="num">Попыток</th>
+						<th>Детали попыток</th>
+						<th class="num">Длительность</th>
+						<th>Ошибка</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+		<div class="pager">
+			<span id="delInfo">—</span>
+			<div class="pager-actions">
+				<button id="delPrev" class="btn" type="button" disabled>← Назад</button>
+				<button id="delNext" class="btn" type="button" disabled>Вперёд →</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="panel" id="balancePanel">
+		<h2>Баланс DeepSeek <span class="hint" id="balanceHint"></span></h2>
+		<div id="balanceContent"></div>
+	</div>
+</div>
+
+<script>
+(function () {
+	'use strict';
+
+	var TZ_DEFAULT = 'Europe/Kyiv';
+	var CATEGORY_LABELS = {
+		chat: 'Чаты',
+		catch_up: 'Catch Up',
+		activity_center: 'Activity Center',
+		test: 'Тест',
+		other: 'Другое'
+	};
+	var BILLING_LABELS = {
+		spent: 'Точно списали',
+		not_spent: 'Точно не списали',
+		possible: 'Под вопросом'
+	};
+	var BILLING_CLASS = { spent: 'green', not_spent: 'gray', possible: 'amber' };
+	var GEN_STATUS_LABELS = {
+		success: 'Успех',
+		error: 'Неудача',
+		in_progress: 'В процессе',
+		cancelled: 'Отменено'
+	};
+	var GEN_STATUS_CLASS = { success: 'green', error: 'red', in_progress: 'blue', cancelled: 'gray' };
+	var DELIVERY_LABELS = {
+		delivered: 'Доставлено',
+		not_delivered: 'Не доставлено',
+		cancelled: 'Отменено',
+		unknown: 'Неизвестно',
+		in_progress: 'В процессе',
+		not_attempted: 'Не отправлялось'
+	};
+	var DELIVERY_CLASS = {
+		delivered: 'green',
+		not_delivered: 'red',
+		cancelled: 'gray',
+		unknown: 'amber',
+		in_progress: 'blue',
+		not_attempted: 'gray'
+	};
+
+	var $ = function (sel) { return document.querySelector(sel); };
+	var $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+
+	var accessToken = null;
+	var currentUser = null;
+	var refreshPromise = null;
+	var state = {
+		preset: 'today',
+		from: '',
+		to: '',
+		category: new Set(),
+		status: new Set(),
+		billing: new Set(),
+		deliveryStatus: new Set(),
+		offset: 0,
+		deliveryOffset: 0,
+		limit: 50,
+		deliveryLimit: 50,
+		auto: true,
+		timezone: TZ_DEFAULT,
+		loading: false,
+		lastData: null,
+		expanded: new Set()
+	};
+	var formatters = {};
+
+	function esc(v) {
+		return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, function (c) {
+			return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+		});
+	}
+	function num(v) {
+		var n = Number(v);
+		return Number.isFinite(n) ? n : 0;
+	}
+	function fmtInt(v) {
+		return new Intl.NumberFormat('ru-RU').format(num(v));
+	}
+	function fmtMicros(micros) {
+		var n = num(micros) / 1e6;
+		return (n < 0 ? '-$' : '$') + Math.abs(n).toFixed(6);
+	}
+	function fmtUsdValue(v, digits) {
+		if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
+		var n = Number(v);
+		var d = digits === undefined ? 2 : digits;
+		return (n < 0 ? '-$' : '$') + Math.abs(n).toFixed(d);
+	}
+	function fmtBalance(value, currency) {
+		if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
+		var cur = String(currency || 'USD').toUpperCase();
+		if (cur === 'USD') return fmtUsdValue(value, 2);
+		return Number(value).toFixed(2) + ' ' + esc(cur);
+	}
+	function fmtDuration(ms) {
+		if (ms === null || ms === undefined || !Number.isFinite(Number(ms))) return '—';
+		var n = Number(ms);
+		if (n < 1000) return Math.round(n) + ' мс';
+		return (n / 1000).toFixed(n < 10000 ? 2 : 1) + ' с';
+	}
+	function shortId(id) {
+		if (!id) return '—';
+		var s = String(id);
+		return s.length > 12 ? s.slice(0, 8) + '…' : s;
+	}
+	function label(map, key) {
+		return map[key] ? map[key] : (key ? String(key) : '—');
+	}
+	function pill(text, cls) {
+		return '<span class="pill ' + esc(cls || '') + '">' + esc(text) + '</span>';
+	}
+	function billingPill(status) {
+		return pill(label(BILLING_LABELS, status), BILLING_CLASS[status] || 'gray');
+	}
+	function genPill(status) {
+		return pill(label(GEN_STATUS_LABELS, status), GEN_STATUS_CLASS[status] || 'gray');
+	}
+	function deliveryPill(status) {
+		return pill(label(DELIVERY_LABELS, status), DELIVERY_CLASS[status] || 'gray');
+	}
+
+	function setupFormatters(tz) {
+		var zone = tz || TZ_DEFAULT;
+		try {
+			formatters.full = new Intl.DateTimeFormat('ru-RU', {
+				timeZone: zone, day: '2-digit', month: '2-digit', year: '2-digit',
+				hour: '2-digit', minute: '2-digit', second: '2-digit'
+			});
+			formatters.short = new Intl.DateTimeFormat('ru-RU', {
+				timeZone: zone, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+			});
+			formatters.clock = new Intl.DateTimeFormat('ru-RU', {
+				timeZone: zone, hour: '2-digit', minute: '2-digit', second: '2-digit'
+			});
+			formatters.hour = new Intl.DateTimeFormat('ru-RU', {
+				timeZone: zone, hour: '2-digit', minute: '2-digit'
+			});
+			formatters.day = new Intl.DateTimeFormat('ru-RU', {
+				timeZone: zone, day: '2-digit', month: '2-digit'
+			});
+		} catch (e) {
+			formatters.full = new Intl.DateTimeFormat('ru-RU', {
+				day: '2-digit', month: '2-digit', year: '2-digit',
+				hour: '2-digit', minute: '2-digit', second: '2-digit'
+			});
+			formatters.short = formatters.full;
+			formatters.clock = formatters.full;
+			formatters.hour = formatters.full;
+			formatters.day = formatters.full;
+		}
+	}
+	function fmtDateTime(iso) {
+		if (!iso) return '—';
+		var d = new Date(iso);
+		if (isNaN(d.getTime())) return '—';
+		return formatters.full.format(d);
+	}
+	function fmtClockNow() {
+		return formatters.clock.format(new Date());
+	}
+
+	/* ---------------- auth ---------------- */
+	function showBoot() {
+		$('#bootView').classList.remove('hidden');
+		$('#loginView').classList.add('hidden');
+		$('#appView').classList.add('hidden');
+	}
+	function showLogin(message) {
+		accessToken = null;
+		currentUser = null;
+		$('#bootView').classList.add('hidden');
+		$('#appView').classList.add('hidden');
+		$('#loginView').classList.remove('hidden');
+		var err = $('#loginError');
+		if (message) {
+			err.textContent = message;
+			err.classList.remove('hidden');
+		} else {
+			err.textContent = '';
+			err.classList.add('hidden');
+		}
+		$('#loginPassword').value = '';
+	}
+	function showApp() {
+		$('#bootView').classList.add('hidden');
+		$('#loginView').classList.add('hidden');
+		$('#appView').classList.remove('hidden');
+	}
+
+	function tryRefresh() {
+		if (refreshPromise) return refreshPromise;
+		refreshPromise = fetch('/api/refresh', {
+			method: 'GET',
+			credentials: 'same-origin',
+			cache: 'no-store'
+		}).then(function (res) {
+			if (!res.ok) return false;
+			return res.json().then(function (data) {
+				if (!data || !data.accessToken) return false;
+				accessToken = data.accessToken;
+				currentUser = data.user || null;
+				return true;
+			});
+		}).catch(function () {
+			return false;
+		}).then(function (ok) {
+			refreshPromise = null;
+			return ok;
+		});
+		return refreshPromise;
+	}
+
+	function apiGet(path) {
+		var attempt = function () {
+			return fetch(path, {
+				method: 'GET',
+				credentials: 'same-origin',
+				cache: 'no-store',
+				headers: { 'Authorization': 'Bearer ' + accessToken }
+			});
+		};
+		return attempt().then(function (res) {
+			if (res.status !== 401) return res;
+			return tryRefresh().then(function (ok) {
+				if (!ok) {
+					var e = new Error('unauthorized');
+					e.unauthorized = true;
+					throw e;
+				}
+				return attempt();
+			});
+		}).then(function (res) {
+			if (res.status === 401) {
+				var e2 = new Error('unauthorized');
+				e2.unauthorized = true;
+				throw e2;
+			}
+			if (!res.ok) {
+				return res.json().catch(function () { return {}; }).then(function (body) {
+					var msg = (body && (body.message || body.error)) || ('HTTP ' + res.status);
+					throw new Error(msg);
+				});
+			}
+			return res.json();
+		});
+	}
+
+	function handleLoginSubmit(ev) {
+		ev.preventDefault();
+		var email = $('#loginEmail').value.trim();
+		var password = $('#loginPassword').value;
+		var btn = $('#loginSubmit');
+		var errEl = $('#loginError');
+		errEl.classList.add('hidden');
+		if (!email || !password) return;
+		btn.disabled = true;
+		btn.textContent = 'Вход…';
+		fetch('/api/login', {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ email: email, password: password })
+		}).then(function (res) {
+			return res.json().catch(function () { return {}; }).then(function (data) {
+				if (!res.ok || !data.accessToken) {
+					var msg = (data && (data.message || data.error)) || 'Не удалось войти';
+					throw new Error(msg);
+				}
+				accessToken = data.accessToken;
+				currentUser = data.user || null;
+				$('#loginPassword').value = '';
+				showApp();
+				return loadData();
+			});
+		}).catch(function (e) {
+			errEl.textContent = e.message || 'Ошибка входа';
+			errEl.classList.remove('hidden');
+		}).finally(function () {
+			btn.disabled = false;
+			btn.textContent = 'Войти';
+		});
+	}
+
+	function handleLogout() {
+		fetch('/api/logout', { method: 'POST', credentials: 'same-origin' })
+			.catch(function () {})
+			.then(function () {
+				showLogin();
+			});
+	}
+
+	/* ---------------- query / data loading ---------------- */
+	function buildQuery() {
+		var p = new URLSearchParams();
+		p.set('preset', state.preset);
+		if (state.preset === 'custom') {
+			if (state.from) p.set('from', state.from);
+			if (state.to) p.set('to', state.to);
+		}
+		if (state.category.size) p.set('category', Array.from(state.category).join(','));
+		if (state.status.size) p.set('status', Array.from(state.status).join(','));
+		if (state.billing.size) p.set('billing', Array.from(state.billing).join(','));
+		if (state.deliveryStatus.size) p.set('deliveryStatus', Array.from(state.deliveryStatus).join(','));
+		p.set('limit', String(state.limit));
+		p.set('offset', String(state.offset));
+		p.set('deliveryLimit', String(state.deliveryLimit));
+		p.set('deliveryOffset', String(state.deliveryOffset));
+		return p.toString();
+	}
+
+	function showError(msg) {
+		var el = $('#errorBanner');
+		el.textContent = msg;
+		el.classList.remove('hidden');
+	}
+	function hideError() {
+		$('#errorBanner').classList.add('hidden');
+	}
+	function setBusy(busy, silent) {
+		$('#loadingState').textContent = busy ? 'Загрузка…' : '';
+		$('#refreshBtn').disabled = busy;
+		if (!silent) $('#appView').style.opacity = busy ? '0.75' : '1';
+	}
+
+	function loadData(opts) {
+		opts = opts || {};
+		if (state.loading) return Promise.resolve();
+		state.loading = true;
+		state.expanded.clear();
+		setBusy(true, opts.silent);
+		return apiGet('/api/ai-total/data?' + buildQuery()).then(function (data) {
+			state.lastData = data;
+			state.timezone = data.timezone || TZ_DEFAULT;
+			setupFormatters(state.timezone);
+			if (data.range) {
+				var af = document.activeElement;
+				if (af !== $('#customFrom') && af !== $('#customTo')) {
+					$('#customFrom').value = data.range.fromLocal || '';
+					$('#customTo').value = data.range.toLocal || '';
+				}
+			}
+			renderAll(data);
+			$('#lastUpdated').textContent = 'Обновлено: ' + fmtClockNow();
+			hideError();
+		}).catch(function (e) {
+			if (e && e.unauthorized) {
+				showLogin('Сессия истекла. Войдите снова.');
+			} else {
+				showError('Не удалось загрузить данные: ' + (e && e.message ? e.message : 'неизвестная ошибка'));
+			}
+		}).finally(function () {
+			state.loading = false;
+			setBusy(false, opts.silent);
+		});
+	}
+
+	/* ---------------- rendering ---------------- */
+	function renderAll(data) {
+		renderHeader(data);
+		renderCards(data);
+		renderBillingTable(data);
+		renderChart(data);
+		renderCategories(data);
+		renderGenerations(data);
+		renderDeliveries(data);
+		renderBalance(data);
+	}
+
+	function renderHeader(data) {
+		var isTracking = data.trackingEnabled !== false;
+		var badge = $('#trackingBadge');
+		badge.textContent = isTracking ? 'Трекинг включён' : 'Трекинг выключен';
+		badge.className = 'badge-live' + (isTracking ? '' : ' warn');
+		$('#userMeta').textContent = currentUser && currentUser.id ? ('ID: ' + currentUser.id) : '';
+		var range = data.range || {};
+		var presetNames = {
+			today: 'Сегодня', yesterday: 'Вчера', '3d': 'Последние 3 дня',
+			week: 'Неделя', month: 'Месяц / 30 дней', custom: 'Произвольный период'
+		};
+		$('#headerSub').textContent = 'Часовой пояс: ' + (data.timezone || TZ_DEFAULT) +
+			' · Учёт с момента внедрения (старые логи не импортируются)';
+		$('#rangeHint').textContent = (presetNames[data.range && data.range.preset] || '') +
+			' · ' + fmtDateTime(range.from) + ' — ' + fmtDateTime(range.to) + ' (' + (data.timezone || TZ_DEFAULT) + ')';
+	}
+
+	function renderCards(data) {
+		var s = data.summary || {};
+		var calls = data.callsByStatus || {};
+		var spentCalls = calls.spent || {};
+		var notSpentCalls = calls.not_spent || {};
+		var possibleCalls = calls.possible || {};
+		var del = data.deliveriesSummary || {};
+		var bal = data.balance || {};
+		var latest = bal.latest || null;
+		var latestAttempt = bal.latestAttempt || null;
+
+		var html = '';
+		function card(labelText, value, sub, cls, small) {
+			html += '<div class="card ' + (cls || '') + '">' +
+				'<div class="label">' + esc(labelText) + '</div>' +
+				'<div class="value' + (small ? ' small' : '') + '">' + value + '</div>' +
+				'<div class="sub">' + (sub || '') + '</div>' +
+				'</div>';
+		}
+
+		card('Запросы к DeepSeek', fmtInt(s.providerRequests),
+			'генераций: ' + fmtInt(s.attempts) + ' · вызовов с ошибкой: ' + fmtInt(s.error), 'accent');
+		card('Успехи / неудачи', fmtInt(s.success) + ' / ' + fmtInt(s.error),
+			'отменено: ' + fmtInt(s.cancelled) + ' · в процессе: ' + fmtInt(s.inProgress), 'green');
+		card('Токены всего', fmtInt(s.totalTokens),
+			'prompt ' + fmtInt(s.promptTokens) + ' · cached ' + fmtInt(s.cachedTokens) +
+			'<br>completion ' + fmtInt(s.completionTokens) + ' · reasoning ' + fmtInt(s.reasoningTokens), '');
+		card('Точная стоимость за период', esc(fmtMicros(s.costSpentMicros)),
+			'только вызовы со статусом «точно списали»; возможные списания не включены', 'accent');
+
+		card('Точно списали', fmtInt(spentCalls.count) + ' вызовов',
+			esc(fmtMicros(spentCalls.costMicros)) + ' · попыток: ' + fmtInt(s.spentAttempts), 'green');
+		card('Точно не списали', fmtInt(notSpentCalls.count) + ' вызовов',
+			'$0.000000 · попыток: ' + fmtInt(s.notSpentAttempts), 'gray');
+		card('Под вопросом', fmtInt(possibleCalls.count) + ' вызовов',
+			'таймауты / обрывы / 5xx / 200 без usage · попыток: ' + fmtInt(s.possibleAttempts), 'amber');
+
+		card('Доставки сообщений', fmtInt(del.delivered) + ' доставлено',
+			'не доставлено: ' + fmtInt(del.notDelivered) + ' · отменено: ' + fmtInt(del.cancelled) +
+			'<br>попыток отправки: ' + fmtInt(del.tries), (num(del.notDelivered) > 0 ? 'red' : 'green'));
+
+		card('Средняя генерация', s.avgDurationMs === null ? '—' : esc(fmtDuration(s.avgDurationMs)),
+			'суммарно символов ответов: ' + fmtInt(s.responseChars) + ' · доставок без попытки: ' + fmtInt(s.notAttemptedDelivery));
+		card('Генерации без доставки', fmtInt(s.notDelivered) + ' не доставлено',
+			'доставлено: ' + fmtInt(s.delivered) + ' · отменено: ' + fmtInt(s.cancelledDelivery) +
+			' · не отправлялось: ' + fmtInt(s.notAttemptedDelivery),
+			(num(s.notDelivered) + num(s.cancelledDelivery)) > 0 ? 'amber' : 'gray');
+
+		var balanceValue = latest ? esc(fmtBalance(latest.totalBalance, latest.currency)) : 'Нет данных';
+		var balanceSub = latest
+			? ('на ' + fmtDateTime(latest.createdAt) + ' · пополнено: ' + esc(fmtBalance(latest.toppedUpBalance, latest.currency)) +
+				' · грант: ' + esc(fmtBalance(latest.grantedBalance, latest.currency)))
+			: ('последний опрос: ' + (latestAttempt ? fmtDateTime(latestAttempt.createdAt) : 'ещё не было'));
+		if (latestAttempt && !latestAttempt.isAvailable && latestAttempt.errorMessage) {
+			balanceSub += '<br><span style="color:#f7ce8a">Последний опрос: ' + esc(latestAttempt.errorMessage) + '</span>';
+		}
+		card('Баланс DeepSeek', balanceValue, balanceSub, latest ? 'blue' : 'gray', true);
+
+		$('#cards').innerHTML = html;
+	}
+
+	function renderBillingTable(data) {
+		var calls = data.callsByStatus || {};
+		var order = ['spent', 'not_spent', 'possible'];
+		var rows = order.map(function (key) {
+			var c = calls[key] || {};
+			return '<tr>' +
+				'<td>' + billingPill(key) + '</td>' +
+				'<td class="num">' + fmtInt(c.count) + '</td>' +
+				'<td class="num">' + fmtInt(c.promptTokens) + '</td>' +
+				'<td class="num">' + fmtInt(c.cachedTokens) + '</td>' +
+				'<td class="num">' + fmtInt(c.completionTokens) + '</td>' +
+				'<td class="num">' + fmtInt(c.reasoningTokens) + '</td>' +
+				'<td class="num">' + fmtInt(c.totalTokens) + '</td>' +
+				'<td class="num">' + (key === 'spent' ? esc(fmtMicros(c.costMicros)) : (key === 'possible' ? '<span class="muted">не оценено</span>' : '$0.000000')) + '</td>' +
+				'</tr>';
+		}).join('');
+		$('#billingTable tbody').innerHTML = rows;
+	}
+
+	function renderCategories(data) {
+		var rows = data.byCategory || [];
+		var tbody = $('#categoryTable tbody');
+		if (!rows.length) {
+			tbody.innerHTML = '<tr><td colspan="12" class="empty-cell">Нет данных за выбранный период</td></tr>';
+			return;
+		}
+		tbody.innerHTML = rows.map(function (r) {
+			return '<tr>' +
+				'<td>' + pill(label(CATEGORY_LABELS, r.category), 'blue') + '</td>' +
+				'<td class="num">' + fmtInt(r.attempts) + '</td>' +
+				'<td class="num">' + fmtInt(r.providerRequests) + '</td>' +
+				'<td class="num">' + fmtInt(r.promptTokens) + '</td>' +
+				'<td class="num">' + fmtInt(r.cachedTokens) + '</td>' +
+				'<td class="num">' + fmtInt(r.completionTokens) + '</td>' +
+				'<td class="num">' + fmtInt(r.reasoningTokens) + '</td>' +
+				'<td class="num">' + fmtInt(r.totalTokens) + '</td>' +
+				'<td class="num">' + esc(fmtMicros(r.costSpentMicros)) + '</td>' +
+				'<td class="num"><span class="pill green">' + fmtInt(r.spentAttempts) + '</span> ' +
+					'<span class="pill gray">' + fmtInt(r.notSpentAttempts) + '</span> ' +
+					'<span class="pill amber">' + fmtInt(r.possibleAttempts) + '</span></td>' +
+				'<td class="num"><span class="pill green">' + fmtInt(r.success) + '</span> ' +
+					'<span class="pill red">' + fmtInt(r.error) + '</span></td>' +
+				'<td class="num"><span class="pill green">' + fmtInt(r.delivered) + '</span> ' +
+					'<span class="pill red">' + fmtInt(r.notDelivered) + '</span></td>' +
+				'</tr>';
+		}).join('');
+	}
+
+	function renderErrorCell(item, prefix) {
+		var parts = [];
+		if (item.failureStage) parts.push(String(item.failureStage));
+		if (item.httpStatus) parts.push('HTTP ' + item.httpStatus);
+		if (item.errorCode) parts.push(String(item.errorCode));
+		var message = item.errorMessage || '';
+		var text = parts.join(' · ');
+		if (message) text += (text ? ' — ' : '') + message;
+		if (!text) return '<span class="muted">—</span>';
+		var shortText = text.length > 90 ? text.slice(0, 90) + '…' : text;
+		return '<span class="small" title="' + esc(text) + '">' + esc(shortText) + '</span>';
+	}
+
+	function renderCallsDetail(calls) {
+		if (!calls || !calls.length) {
+			return '<div class="detail-title">Фактических HTTP-вызовов провайдера не было</div>';
+		}
+		var rows = calls.map(function (c) {
+			return '<tr>' +
+				'<td class="num">' + fmtInt(c.n) + '</td>' +
+				'<td class="nowrap">' + fmtDateTime(c.startedAt) + '</td>' +
+				'<td class="num">' + (c.httpStatus === null || c.httpStatus === undefined ? '—' : fmtInt(c.httpStatus)) + '</td>' +
+				'<td>' + esc(c.finishReason || '—') + '</td>' +
+				'<td>' + billingPill(c.billingStatus) + '</td>' +
+				'<td class="num">' + fmtInt(c.promptTokens) + '</td>' +
+				'<td class="num">' + fmtInt(c.cachedTokens) + '</td>' +
+				'<td class="num">' + fmtInt(c.completionTokens) + '</td>' +
+				'<td class="num">' + fmtInt(c.reasoningTokens) + '</td>' +
+				'<td class="num">' + fmtInt(c.totalTokens) + '</td>' +
+				'<td class="num">' + esc(fmtMicros(c.costUsdMicros)) + '</td>' +
+				'<td class="num">' + esc(fmtDuration(c.durationMs)) + '</td>' +
+				'<td>' + (c.errorMessage || c.errorCode
+					? '<span class="small" title="' + esc((c.errorCode ? c.errorCode + ' — ' : '') + (c.errorMessage || '')) + '">' +
+						esc(((c.errorCode ? c.errorCode + ' — ' : '') + (c.errorMessage || '')).slice(0, 120)) + '</span>'
+					: '<span class="muted">—</span>') + '</td>' +
+				'</tr>';
+		}).join('');
+		return '<div class="detail-title">HTTP-вызовы провайдера внутри этой генерации (включая ретраи и shorten-попытки)</div>' +
+			'<div class="table-wrap"><table><thead><tr>' +
+			'<th class="num">#</th><th>Время</th><th class="num">HTTP</th><th>Finish</th><th>Списание</th>' +
+			'<th class="num">Prompt</th><th class="num">Cached</th><th class="num">Completion</th><th class="num">Reasoning</th>' +
+			'<th class="num">Total</th><th class="num">Стоимость</th><th class="num">Длительность</th><th>Ошибка</th>' +
+			'</tr></thead><tbody>' + rows + '</tbody></table></div>';
+	}
+
+	function renderGenerations(data) {
+		var block = data.generations || { total: 0, items: [], limit: 50, offset: 0 };
+		var items = block.items || [];
+		var tbody = $('#genTable tbody');
+		if (!items.length) {
+			tbody.innerHTML = '<tr><td colspan="14" class="empty-cell">Нет генераций за выбранный период</td></tr>';
+		} else {
+			tbody.innerHTML = items.map(function (g, idx) {
+				var ids = [];
+				if (g.accountId) ids.push('акк: ' + g.accountId);
+				if (g.profileUid !== null && g.profileUid !== undefined) ids.push('профиль: ' + g.profileUid);
+				if (g.chatId) ids.push('чат: ' + g.chatId);
+				var main = '<tr class="gen-row" data-idx="' + idx + '">' +
+					'<td class="nowrap">' + fmtDateTime(g.startedAt) + '</td>' +
+					'<td>' + pill(label(CATEGORY_LABELS, g.category), 'blue') + '</td>' +
+					'<td class="mono" title="' + esc(g.attemptId) + '">' + esc(shortId(g.attemptId)) + '</td>' +
+					'<td class="mono">' + esc(g.userId || '—') + '</td>' +
+					'<td class="mono">' + esc(g.accountId || '—') + '</td>' +
+					'<td class="small">' + (ids.length ? esc(ids.join(' · ')) : '<span class="muted">—</span>') + '</td>' +
+					'<td>' + genPill(g.generationStatus) + '</td>' +
+					'<td>' + billingPill(g.billingStatus) + '</td>' +
+					'<td>' + deliveryPill(g.deliveryStatus) + '</td>' +
+					'<td class="num">' + fmtInt(g.apiCallCount) + '</td>' +
+					'<td class="num" title="prompt / cached / completion / reasoning / total">' +
+						fmtInt(g.promptTokens) + ' / ' + fmtInt(g.cachedTokens) + ' / ' + fmtInt(g.completionTokens) +
+						' / ' + fmtInt(g.reasoningTokens) + '<br><strong>' + fmtInt(g.totalTokens) + '</strong></td>' +
+					'<td class="num">' + esc(fmtMicros(g.costUsdMicros)) + '</td>' +
+					'<td class="num">' + esc(fmtDuration(g.durationMs)) + '</td>' +
+					'<td>' + renderErrorCell(g) + '</td>' +
+					'</tr>';
+				var detail = '<tr class="gen-detail" id="gen-detail-' + idx + '" hidden>' +
+					'<td colspan="14">' + renderCallsDetail(g.apiCalls) + '</td></tr>';
+				return main + detail;
+			}).join('');
+		}
+		var shownFrom = block.total ? block.offset + 1 : 0;
+		var shownTo = Math.min(block.total, block.offset + items.length);
+		$('#genInfo').textContent = 'Показано ' + fmtInt(shownFrom) + '–' + fmtInt(shownTo) +
+			' из ' + fmtInt(block.total) + ' генераций';
+		$('#genPrev').disabled = block.offset <= 0;
+		$('#genNext').disabled = block.offset + block.limit >= block.total;
+	}
+
+	function renderDeliveries(data) {
+		var s = data.deliveriesSummary || {};
+		var chips = [
+			['Всего отправок', s.total, 'gray'],
+			['Доставлено', s.delivered, 'green'],
+			['Не доставлено', s.notDelivered, 'red'],
+			['Отменено', s.cancelled, 'gray'],
+			['В процессе', s.inProgress, 'blue'],
+			['Неизвестно', s.unknown, 'amber'],
+			['Попыток отправки', s.tries, 'gray']
+		];
+		$('#deliveryChipsSummary').innerHTML = chips.map(function (c) {
+			return '<span class="pill ' + c[2] + '" style="padding:5px 10px;font-size:12.5px">' +
+				esc(c[0]) + ': <strong>' + fmtInt(c[1]) + '</strong></span>';
+		}).join('');
+
+		var catRows = data.deliveriesByCategory || [];
+		var catBody = $('#delCategoryTable tbody');
+		if (!catRows.length) {
+			catBody.innerHTML = '<tr><td colspan="8" class="empty-cell">Нет данных о доставках</td></tr>';
+		} else {
+			catBody.innerHTML = catRows.map(function (r) {
+				return '<tr>' +
+					'<td>' + pill(label(CATEGORY_LABELS, r.category), 'blue') + '</td>' +
+					'<td class="num">' + fmtInt(r.total) + '</td>' +
+					'<td class="num">' + fmtInt(r.tries) + '</td>' +
+					'<td class="num">' + fmtInt(r.delivered) + '</td>' +
+					'<td class="num">' + fmtInt(r.notDelivered) + '</td>' +
+					'<td class="num">' + fmtInt(r.cancelled) + '</td>' +
+					'<td class="num">' + fmtInt(r.inProgress) + '</td>' +
+					'<td class="num">' + fmtInt(r.unknown) + '</td>' +
+					'</tr>';
+			}).join('');
+		}
+
+		var block = data.deliveries || { total: 0, items: [], limit: 50, offset: 0 };
+		var items = block.items || [];
+		var tbody = $('#deliveryTable tbody');
+		if (!items.length) {
+			tbody.innerHTML = '<tr><td colspan="12" class="empty-cell">Нет доставок за выбранный период</td></tr>';
+		} else {
+			tbody.innerHTML = items.map(function (d) {
+				var tries = (d.attempts || []).map(function (a) {
+					var parts = ['#' + a.n, a.method || '—'];
+					if (a.success) parts.push('ok');
+					if (a.delivered) parts.push('доставлено');
+					if (a.verifiedBy) parts.push('verify:' + a.verifiedBy);
+					if (a.error) parts.push('err:' + String(a.error).slice(0, 80));
+					return '<div>' + esc(parts.join(' · ')) + '</div>';
+				}).join('') || '<span class="muted">—</span>';
+				var loc = [];
+				if (d.profileUid !== null && d.profileUid !== undefined) loc.push('профиль: ' + d.profileUid);
+				if (d.chatId) loc.push('чат: ' + d.chatId);
+				return '<tr>' +
+					'<td class="nowrap">' + fmtDateTime(d.startedAt) + '</td>' +
+					'<td>' + pill(label(CATEGORY_LABELS, d.category), 'blue') + '</td>' +
+					'<td class="mono" title="' + esc(d.deliveryId) + '">' + esc(shortId(d.deliveryId)) + '</td>' +
+					'<td class="mono" title="' + esc(d.generationAttemptId || '') + '">' + esc(shortId(d.generationAttemptId)) + '</td>' +
+					'<td class="mono">' + esc(d.userId || '—') + '</td>' +
+					'<td class="mono">' + esc(d.accountId || '—') + '</td>' +
+					'<td class="small">' + (loc.length ? esc(loc.join(' · ')) : '<span class="muted">—</span>') + '</td>' +
+					'<td>' + deliveryPill(d.status) + '</td>' +
+					'<td class="num">' + fmtInt(d.attemptCount) + '</td>' +
+					'<td class="small">' + tries + '</td>' +
+					'<td class="num">' + esc(fmtDuration(d.durationMs)) + '</td>' +
+					'<td>' + (d.errorMessage
+						? '<span class="small" title="' + esc(d.errorMessage) + '">' + esc(String(d.errorMessage).slice(0, 120)) + '</span>'
+						: '<span class="muted">—</span>') + '</td>' +
+					'</tr>';
+			}).join('');
+		}
+		var shownFrom = block.total ? block.offset + 1 : 0;
+		var shownTo = Math.min(block.total, block.offset + items.length);
+		$('#delInfo').textContent = 'Показано ' + fmtInt(shownFrom) + '–' + fmtInt(shownTo) +
+			' из ' + fmtInt(block.total) + ' доставок';
+		$('#delPrev').disabled = block.offset <= 0;
+		$('#delNext').disabled = block.offset + block.limit >= block.total;
+	}
+
+	function renderBalance(data) {
+		var bal = data.balance || {};
+		var latest = bal.latest || null;
+		var latestAttempt = bal.latestAttempt || null;
+		var period = bal.periodBalance || {};
+		var s = data.summary || {};
+
+		$('#balanceHint').textContent = 'Обновляется на сервере каждые ' +
+			Math.round(num(bal.pollIntervalMs) / 1000) + ' сек · часовой пояс ' + (data.timezone || TZ_DEFAULT);
+
+		var html = '<div class="balance-grid">';
+		html += '<div class="balance-box"><div class="label">Текущий баланс DeepSeek</div>' +
+			'<div class="value">' + (latest ? esc(fmtBalance(latest.totalBalance, latest.currency)) : 'Нет данных') + '</div>' +
+			'<div class="sub">' + (latest
+				? ('снимок от ' + fmtDateTime(latest.createdAt) + '<br>пополнено: ' + esc(fmtBalance(latest.toppedUpBalance, latest.currency)) +
+					' · грант: ' + esc(fmtBalance(latest.grantedBalance, latest.currency)))
+				: 'Успешных снимков баланса ещё нет') + '</div></div>';
+
+		html += '<div class="balance-box"><div class="label">Расчётная стоимость за выбранные даты</div>' +
+			'<div class="value">' + esc(fmtMicros(s.costSpentMicros)) + '</div>' +
+			'<div class="sub">точно списанные вызовы; генераций: ' + fmtInt(s.attempts) +
+			' · вызовов провайдера: ' + fmtInt(s.providerRequests) +
+			'<br>под вопросом: ' + fmtInt(s.possibleAttempts) + ' генераций (не включено)</div></div>';
+
+		var delta = period.delta;
+		var deltaText = delta === null || delta === undefined ? '—' : fmtBalance(Math.abs(Number(delta)), period.currency);
+		if (delta !== null && delta !== undefined) {
+			if (Number(delta) < 0) deltaText = '−' + deltaText;
+			else if (Number(delta) > 0) deltaText = '+' + deltaText;
+		}
+		html += '<div class="balance-box"><div class="label">Изменение баланса за период</div>' +
+			'<div class="value">' + esc(deltaText) + '</div>' +
+			'<div class="sub">на начало: ' + esc(fmtBalance(period.start, period.currency)) +
+			'<br>на конец: ' + esc(fmtBalance(period.end, period.currency)) +
+			'<br>изменение может включать пополнения</div></div>';
+
+		var pollText = latestAttempt
+			? (fmtDateTime(latestAttempt.createdAt) + (latestAttempt.isAvailable ? ' · успешно' : ' · ошибка'))
+			: 'ещё не выполнялся';
+		html += '<div class="balance-box"><div class="label">Последний опрос баланса</div>' +
+			'<div class="value" style="font-size:16px">' + esc(pollText) + '</div>' +
+			'<div class="sub">' + (latestAttempt && latestAttempt.errorMessage
+				? '<span style="color:#f7ce8a">' + esc(latestAttempt.errorMessage) + '</span>'
+				: (bal.lastPollError ? '<span style="color:#f7ce8a">' + esc(bal.lastPollError) + '</span>' : 'Ошибок нет')) +
+			'</div></div>';
+		html += '</div>';
+
+		html += '<div class="note">Баланс запрашивается сервером через DeepSeek API (ключ хранится только на сервере). ' +
+			'Расчётная стоимость — сумма по usage и тарифам DeepSeek (off-peak 00:30–08:30 UTC); ' +
+			'вызовы «под вопросом» (таймаут/обрыв/5xx/200 без usage) в точную сумму не входят.</div>';
+
+		var snaps = (bal.snapshots || []).slice(-10).reverse();
+		if (snaps.length) {
+			html += '<div class="table-wrap" style="margin-top:12px"><table><thead><tr>' +
+				'<th>Снимок баланса</th><th class="num">Баланс</th><th class="num">Пополнено</th>' +
+				'<th class="num">Грант</th><th>Валюта</th></tr></thead><tbody>' +
+				snaps.map(function (sn) {
+					return '<tr><td class="nowrap">' + fmtDateTime(sn.createdAt) + '</td>' +
+						'<td class="num">' + esc(fmtBalance(sn.totalBalance, sn.currency)) + '</td>' +
+						'<td class="num">' + esc(fmtBalance(sn.toppedUpBalance, sn.currency)) + '</td>' +
+						'<td class="num">' + esc(fmtBalance(sn.grantedBalance, sn.currency)) + '</td>' +
+						'<td>' + esc(sn.currency) + '</td></tr>';
+				}).join('') + '</tbody></table></div>';
+		}
+
+		$('#balanceContent').innerHTML = html;
+	}
+
+	/* ---------------- chart ---------------- */
+	function renderChart(data) {
+		var canvas = $('#chart');
+		var empty = $('#chartEmpty');
+		var series = data.timeseries || [];
+		var unit = data.seriesUnit || 'hour';
+		$('#chartHint').textContent = series.length
+			? ('шаг: ' + (unit === 'hour' ? 'час' : 'день') + ' · ' + (data.timezone || TZ_DEFAULT))
+			: '';
+		if (!series.length) {
+			canvas.style.display = 'none';
+			empty.classList.remove('hidden');
+			return;
+		}
+		empty.classList.add('hidden');
+		canvas.style.display = 'block';
+
+		var wrap = canvas.parentElement;
+		var cssW = Math.max(320, wrap.clientWidth || 800);
+		var cssH = 280;
+		var dpr = window.devicePixelRatio || 1;
+		canvas.width = Math.round(cssW * dpr);
+		canvas.height = Math.round(cssH * dpr);
+		canvas.style.width = cssW + 'px';
+		canvas.style.height = cssH + 'px';
+		var ctx = canvas.getContext('2d');
+		if (!ctx) return;
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		ctx.clearRect(0, 0, cssW, cssH);
+
+		var padL = 50, padR = 68, padT = 16, padB = 36;
+		var plotW = Math.max(10, cssW - padL - padR);
+		var plotH = Math.max(10, cssH - padT - padB);
+		var n = series.length;
+		var maxAttempts = 0;
+		var maxCost = 0;
+		series.forEach(function (p) {
+			maxAttempts = Math.max(maxAttempts, num(p.attempts));
+			maxCost = Math.max(maxCost, num(p.costSpentUsd));
+		});
+		maxAttempts = Math.max(1, maxAttempts);
+		var axisAttempts = maxAttempts;
+		var axisCost = maxCost > 0 ? maxCost * 1.15 : 0;
+
+		// grid + y labels
+		ctx.font = '11px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif';
+		ctx.textBaseline = 'middle';
+		var gridLines = 4;
+		for (var i = 0; i <= gridLines; i++) {
+			var gy = padT + plotH - (plotH * i / gridLines);
+			ctx.strokeStyle = 'rgba(36,49,77,0.75)';
+			ctx.lineWidth = 1;
+			ctx.beginPath();
+			ctx.moveTo(padL, Math.round(gy) + 0.5);
+			ctx.lineTo(padL + plotW, Math.round(gy) + 0.5);
+			ctx.stroke();
+
+			ctx.fillStyle = '#8b98b0';
+			ctx.textAlign = 'right';
+			var aVal = Math.round(axisAttempts * i / gridLines);
+			ctx.fillText(String(aVal), padL - 8, gy);
+
+			if (axisCost > 0) {
+				ctx.textAlign = 'left';
+				var cVal = axisCost * i / gridLines;
+				ctx.fillText('$' + cVal.toFixed(cVal >= 0.01 || cVal === 0 ? 3 : 5), padL + plotW + 8, gy);
+			}
+		}
+
+		// bars
+		var step = plotW / n;
+		var barW = Math.max(2, Math.min(46, step * 0.68));
+		series.forEach(function (p, idx) {
+			var cx = padL + step * idx + step / 2;
+			var x = cx - barW / 2;
+			var success = num(p.success);
+			var error = num(p.error);
+			var other = Math.max(0, num(p.attempts) - success - error);
+			var hSuccess = plotH * (success / axisAttempts);
+			var hError = plotH * (error / axisAttempts);
+			var hOther = plotH * (other / axisAttempts);
+			var yBottom = padT + plotH;
+
+			if (hOther > 0) {
+				ctx.fillStyle = '#4b5d7a';
+				ctx.fillRect(x, yBottom - hOther, barW, hOther);
+				yBottom -= hOther;
+			}
+			if (hError > 0) {
+				ctx.fillStyle = '#ff5c5c';
+				ctx.fillRect(x, yBottom - hError, barW, hError);
+				yBottom -= hError;
+			}
+			if (hSuccess > 0) {
+				ctx.fillStyle = '#2ecc71';
+				ctx.fillRect(x, yBottom - hSuccess, barW, hSuccess);
+			}
+		});
+
+		// cost line
+		if (axisCost > 0) {
+			ctx.strokeStyle = '#4f8cff';
+			ctx.lineWidth = 2;
+			ctx.beginPath();
+			series.forEach(function (p, idx) {
+				var cx = padL + step * idx + step / 2;
+				var cy = padT + plotH - plotH * (num(p.costSpentUsd) / axisCost);
+				if (idx === 0) ctx.moveTo(cx, cy);
+				else ctx.lineTo(cx, cy);
+			});
+			ctx.stroke();
+			series.forEach(function (p, idx) {
+				var cx = padL + step * idx + step / 2;
+				var cy = padT + plotH - plotH * (num(p.costSpentUsd) / axisCost);
+				ctx.fillStyle = '#0b1220';
+				ctx.beginPath();
+				ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+				ctx.fill();
+				ctx.fillStyle = '#4f8cff';
+				ctx.beginPath();
+				ctx.arc(cx, cy, 2, 0, Math.PI * 2);
+				ctx.fill();
+			});
+		}
+
+		// x labels
+		ctx.fillStyle = '#8b98b0';
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'top';
+		var labelEvery = Math.max(1, Math.ceil(n / (cssW < 640 ? 4 : 8)));
+		series.forEach(function (p, idx) {
+			if (idx % labelEvery !== 0 && idx !== n - 1) return;
+			var d = new Date(p.bucket);
+			if (isNaN(d.getTime())) return;
+			var text = unit === 'hour' ? formatters.hour.format(d) : formatters.day.format(d);
+			var cx = padL + step * idx + step / 2;
+			ctx.fillText(text, cx, padT + plotH + 10);
+		});
+	}
+
+	/* ---------------- events ---------------- */
+	function markChips() {
+		$$('.chip').forEach(function (chip) {
+			var group = chip.getAttribute('data-group');
+			var value = chip.getAttribute('data-value');
+			var active = state[group] && state[group].has(value);
+			chip.classList.toggle('active', !!active);
+			chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+		});
+	}
+
+	function setPresetUI(preset) {
+		$$('#presetSeg .seg-btn').forEach(function (btn) {
+			btn.classList.toggle('active', btn.getAttribute('data-preset') === preset);
+		});
+		$('#customRange').classList.toggle('hidden', preset !== 'custom');
+	}
+
+	function bindEvents() {
+		$('#loginForm').addEventListener('submit', handleLoginSubmit);
+		$('#logoutBtn').addEventListener('click', handleLogout);
+		$('#refreshBtn').addEventListener('click', function () { loadData(); });
+		$('#autoRefresh').addEventListener('change', function (e) {
+			state.auto = !!e.target.checked;
+		});
+
+		$$('#presetSeg .seg-btn').forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var preset = btn.getAttribute('data-preset');
+				state.preset = preset;
+				setPresetUI(preset);
+				if (preset === 'custom') {
+					state.from = $('#customFrom').value || '';
+					state.to = $('#customTo').value || '';
+				}
+				if (preset !== 'custom') {
+					state.offset = 0;
+					state.deliveryOffset = 0;
+					loadData();
+				}
+			});
+		});
+
+		$('#customApply').addEventListener('click', function () {
+			var fromVal = $('#customFrom').value;
+			var toVal = $('#customTo').value;
+			if (!fromVal || !toVal) {
+				showError('Укажите начало и конец произвольного периода');
+				return;
+			}
+			state.preset = 'custom';
+			state.from = fromVal;
+			state.to = toVal;
+			state.offset = 0;
+			state.deliveryOffset = 0;
+			setPresetUI('custom');
+			loadData();
+		});
+		$('#customFrom').addEventListener('keydown', function (e) {
+			if (e.key === 'Enter') { e.preventDefault(); $('#customApply').click(); }
+		});
+		$('#customTo').addEventListener('keydown', function (e) {
+			if (e.key === 'Enter') { e.preventDefault(); $('#customApply').click(); }
+		});
+
+		$$('.chip').forEach(function (chip) {
+			chip.addEventListener('click', function () {
+				if (chip.closest('#deliveryChipsSummary')) return;
+				var group = chip.getAttribute('data-group');
+				var value = chip.getAttribute('data-value');
+				if (!state[group]) return;
+				if (state[group].has(value)) state[group].delete(value);
+				else state[group].add(value);
+				markChips();
+				state.offset = 0;
+				state.deliveryOffset = 0;
+				loadData();
+			});
+		});
+
+		$('#resetFilters').addEventListener('click', function () {
+			state.preset = 'today';
+			state.from = '';
+			state.to = '';
+			state.category.clear();
+			state.status.clear();
+			state.billing.clear();
+			state.deliveryStatus.clear();
+			state.offset = 0;
+			state.deliveryOffset = 0;
+			setPresetUI('today');
+			markChips();
+			loadData();
+		});
+
+		$('#genPrev').addEventListener('click', function () {
+			if (state.offset <= 0) return;
+			state.offset = Math.max(0, state.offset - state.limit);
+			loadData();
+		});
+		$('#genNext').addEventListener('click', function () {
+			var total = state.lastData && state.lastData.generations ? state.lastData.generations.total : 0;
+			if (state.offset + state.limit >= total) return;
+			state.offset += state.limit;
+			loadData();
+		});
+		$('#delPrev').addEventListener('click', function () {
+			if (state.deliveryOffset <= 0) return;
+			state.deliveryOffset = Math.max(0, state.deliveryOffset - state.deliveryLimit);
+			loadData();
+		});
+		$('#delNext').addEventListener('click', function () {
+			var total = state.lastData && state.lastData.deliveries ? state.lastData.deliveries.total : 0;
+			if (state.deliveryOffset + state.deliveryLimit >= total) return;
+			state.deliveryOffset += state.deliveryLimit;
+			loadData();
+		});
+
+		$('#genTable tbody').addEventListener('click', function (e) {
+			var tr = e.target.closest ? e.target.closest('tr.gen-row') : null;
+			if (!tr) return;
+			var idx = tr.getAttribute('data-idx');
+			var detail = document.getElementById('gen-detail-' + idx);
+			if (!detail) return;
+			var willShow = detail.hidden;
+			detail.hidden = !willShow;
+			tr.classList.toggle('expanded', willShow);
+		});
+
+		var resizeTimer = null;
+		window.addEventListener('resize', function () {
+			if (resizeTimer) clearTimeout(resizeTimer);
+			resizeTimer = setTimeout(function () {
+				if (state.lastData && !$('#appView').classList.contains('hidden')) {
+					renderChart(state.lastData);
+				}
+			}, 150);
+		});
+	}
+
+	function setupAutoRefresh() {
+		setInterval(function () {
+			if (!accessToken || !state.auto || state.loading || document.hidden) return;
+			if ($('#appView').classList.contains('hidden')) return;
+			loadData({ silent: true });
+		}, 60000);
+	}
+
+	function boot() {
+		showBoot();
+		setupFormatters(TZ_DEFAULT);
+		tryRefresh().then(function (ok) {
+			if (!ok) {
+				showLogin();
+				return;
+			}
+			showApp();
+			loadData();
+		});
+	}
+
+	setupFormatters(TZ_DEFAULT);
+	document.addEventListener('DOMContentLoaded', function () {
+		bindEvents();
+		setupAutoRefresh();
+		boot();
+	});
+})();
+</script>
+</body>
+</html>

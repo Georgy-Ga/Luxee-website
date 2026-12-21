@@ -3,6 +3,8 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'http';
 import mongoose from 'mongoose';
 import { Server } from 'socket.io';
@@ -19,8 +21,11 @@ import { loadPromptsFromJson } from './src/services/profilePromptService.js';
 import spambotPollingService from './src/services/spambotPollingService.js';
 import aiScheduleService from './src/services/aiScheduleService.js';
 import luxeeAccountOnlineService from './src/services/luxeeAccountOnlineService.js';
+import aiBalanceService from './src/services/aiBalanceService.js';
 
 dotenv.config();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const httpServer = createServer(app);
@@ -94,6 +99,23 @@ app.use(
 		allowedHeaders: ['Content-Type', 'Authorization', 'x-device-id', 'x-device-name'],
 	}),
 );
+// Закрытая страница статистики AI-расходов: только прямой URL, без ссылок из UI.
+// Авторизация — на клиенте через refresh-cookie + /api/refresh, данные — через /api/ai-total/*.
+app.get('/ai-total', (req, res) => {
+	res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+	res.set('Pragma', 'no-cache');
+	res.set('Expires', '0');
+	res.set('X-Robots-Tag', 'noindex, nofollow');
+	res.set('Referrer-Policy', 'no-referrer');
+	res.set('X-Content-Type-Options', 'nosniff');
+	res.set('X-Frame-Options', 'DENY');
+	res.set(
+		'Content-Security-Policy',
+		"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+	);
+	res.sendFile(path.join(__dirname, 'src', 'public', 'ai-total.html'));
+});
+
 app.use('/api', router);
 app.use(errorMiddleware);
 
@@ -101,6 +123,9 @@ const start = async () => {
 	try {
 		await mongoose.connect(process.env.MONGO_URL);
 		console.log('[Server] ✓ MongoDB connected');
+
+		// Фоновый опрос баланса DeepSeek (не блокирует старт, ошибки не ломают сервер)
+		aiBalanceService.startPolling({ initialDelayMs: 12000 });
 
 		// 🆕 Автозагрузка промптов профилей из JSON
 		try {

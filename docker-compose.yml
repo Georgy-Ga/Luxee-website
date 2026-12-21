@@ -42,6 +42,20 @@ services:
       AI_API_URL: ${AI_API_URL:-https://api.deepseek.com}
       AI_API_KEY: ${AI_API_KEY}
       AI_MODEL: ${AI_MODEL:-deepseek-v4-flash}
+      # AI Total — учёт расходов, токенов, доставок и опрос баланса DeepSeek
+      AI_TOTAL_TRACKING: ${AI_TOTAL_TRACKING:-true}
+      AI_TOTAL_TZ: ${AI_TOTAL_TZ:-Europe/Kyiv}
+      AI_BALANCE_POLLING: ${AI_BALANCE_POLLING:-true}
+      AI_BALANCE_POLL_MS: ${AI_BALANCE_POLL_MS:-300000}
+      AI_BALANCE_URL: ${AI_BALANCE_URL:-https://api.deepseek.com/user/balance}
+      AI_OFF_PEAK_START: ${AI_OFF_PEAK_START:-00:30}
+      AI_OFF_PEAK_END: ${AI_OFF_PEAK_END:-08:30}
+      AI_PRICE_CACHE_HIT_OFFPEAK: ${AI_PRICE_CACHE_HIT_OFFPEAK:-}
+      AI_PRICE_CACHE_HIT_PEAK: ${AI_PRICE_CACHE_HIT_PEAK:-}
+      AI_PRICE_CACHE_MISS_OFFPEAK: ${AI_PRICE_CACHE_MISS_OFFPEAK:-}
+      AI_PRICE_CACHE_MISS_PEAK: ${AI_PRICE_CACHE_MISS_PEAK:-}
+      AI_PRICE_OUTPUT_OFFPEAK: ${AI_PRICE_OUTPUT_OFFPEAK:-}
+      AI_PRICE_OUTPUT_PEAK: ${AI_PRICE_OUTPUT_PEAK:-}
       # NVIDIA (активный провайдер, см. backend/src/services/aiService/config.js)
       NVIDIA_API_KEY: ${NVIDIA_API_KEY}
       NVIDIA_API_URL: ${NVIDIA_API_URL:-https://integrate.api.nvidia.com/v1}

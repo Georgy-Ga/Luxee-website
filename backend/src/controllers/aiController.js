@@ -30,6 +30,11 @@ class AiController {
 			profile: profile,
 			manMessage: message,
 			conversationHistory: history || [],
+			trace: {
+				category: 'test',
+				userId: req.user?.id || null,
+				trigger: 'api_test',
+			},
 		});
 
 			console.log('[AI Controller] AI Response generated successfully');

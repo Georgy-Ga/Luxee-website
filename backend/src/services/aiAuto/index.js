@@ -1606,6 +1606,11 @@ const processAccountMessages = async (accountId, userId, page) => {
 									isContinuationFromHer: acIsContinuationFromHer,
 									lastMessagesFromHerCount: acLastMessagesFromHerCount,
 									lastMessageAuthor: acLastMessageAuthor,
+									trace: {
+										category: 'activity_center',
+										chatId: clickResult.chatId,
+										trigger: notification.activityType || 'activity_center',
+									},
 								});
 							} catch (genError) {
 								acGenError = genError;
@@ -1635,6 +1640,10 @@ const processAccountMessages = async (accountId, userId, page) => {
 							profileUid: targetProfile.uid,
 							chatId: clickResult.chatId,
 							message: acGen.response,
+							trace: {
+								generationAttemptId: acGen.attemptId || null,
+								category: 'activity_center',
+							},
 						});
 
 							if (aiResponse && aiResponse.success) {
