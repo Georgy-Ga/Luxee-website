@@ -563,6 +563,52 @@ class Luxee:
                         logger.error(f"Failed to send message after {retries} attempts: {e}")
                         raise
 
+    def _get_last_mail_title_and_text(self) -> tuple[str, str]:
+        """Вернуть (title, text) последнего письма в mail чате.
+
+        Читаются только спаны заголовка и текста последнего <li>. Вложения-фото
+        рендерятся как <div class="message-user__files photo">, и в их классе тоже
+        есть подстрока "message": позиционный поиск [-2]/[-1] по всем элементам
+        contains(@class, "message") цеплял обёртки файлов и возвращал пустые
+        строки для писем с фото.
+        """
+        last_mail_li_xpath = '(//div[@id="mailsContainer"]/ul/li)[last()]'
+
+        def first_text(xpath: str) -> str:
+            try:
+                elements = self.browser.find_elements(xpath)
+            except StaleElementReferenceException:
+                return ""
+            return elements[0].text.strip() if elements else ""
+
+        title = first_text(f'{last_mail_li_xpath}//span[contains(@class, "mail-item-title")]')
+        text = first_text(f'{last_mail_li_xpath}//span[contains(@class, "mail-item-text")]')
+
+        if title or text:
+            return title, text
+
+        # Запасной вариант для другой разметки: прежний селектор, но без обёрток
+        # вложений, чтобы последние два совпадения по-прежнему были title и text.
+        try:
+            elements = self.browser.find_elements(
+                '//div[@id="mailsContainer"]/ul/li//*[contains(@class, "message") and '
+                'not(contains(@class, "message-user__files"))]'
+            )
+        except StaleElementReferenceException:
+            return "", ""
+        if len(elements) >= 2:
+            return elements[-2].text.strip(), elements[-1].text.strip()
+        return "", ""
+
+    def _describe_last_mail(self) -> str:
+        """Диагностика: HTML последнего письма для текста ошибки (только при неудаче)."""
+        try:
+            element = self.browser.find_element('(//div[@id="mailsContainer"]/ul/li)[last()]')
+            html = element.get_attribute('outerHTML') or ""
+        except Exception:
+            return ""
+        return f" Last mail HTML: {html[:2000]}"
+
     def _send_mail(self, mail: MailMessage):
         input_mail_title_xpath = '//input[@id="message-title-area"]'
         input_text_xpath = '//div[@id="inputFieldContainer"]//*[@contenteditable]'
@@ -619,15 +665,8 @@ class Luxee:
         last_mail_title = ""
         last_mail_text = ""
         while time.time() < timeout:
-            mails_text_and_title_xpath = '//div[@id="mailsContainer"]/ul/li//*[contains(@class, "message")]'
             try:
-                elements = self.browser.find_elements(mails_text_and_title_xpath)
-                if len(elements) >= 2:
-                    last_mail_title = elements[-2].text
-                    last_mail_text = elements[-1].text
-                else:
-                    last_mail_title = ""
-                    last_mail_text = ""
+                last_mail_title, last_mail_text = self._get_last_mail_title_and_text()
             except (StaleElementReferenceException, IndexError):
                 continue
             if compare_strings_ignore_symbols(last_mail_title, mail.title) and compare_strings_ignore_symbols(
@@ -640,6 +679,7 @@ class Luxee:
                 raise TimeoutError(
                     f"Mail with title '{mail.title}' and text '{mail.text}' was sent but not appeared in mail chat. "
                     f"The last mail in chat with title '{last_mail_title}' and text '{last_mail_text}'"
+                    f"{self._describe_last_mail()}"
                 )
 
     def __select_image_for_mail(self, pic_num: int):
